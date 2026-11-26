@@ -80,6 +80,7 @@ export interface ClientLead {
   instagram?: string;
   google_url?: string;
   site_atual?: string;
+  website?: string;
   presenca_digital: PresencaDigital;
   origem: LeadOrigem;
   status_id: string;
@@ -98,6 +99,27 @@ export interface ClientLead {
   dia_vencimento?: number;
   enviado_n8n?: boolean;           // Indica se o lead foi enviado para automação N8N
   data_envio_n8n?: string;         // Data ISO do envio para N8N
+  ultima_mensagem?: string;        // Última mensagem que o contato mandou no WhatsApp (via n8n)
+  ultima_mensagem_em?: string;     // Data ISO dessa mensagem
+  ultima_mensagem_voce?: string;   // Última mensagem que você mandou pelo celular (via n8n)
+  ultima_mensagem_voce_em?: string; // Data ISO dessa mensagem
+  // Pagamento confirmado pelo Asaas (link de cartão enviado pelo bot). pendente = ainda falta registrar o fechamento
+  pagamento_asaas?: {
+    valor: number;
+    descricao?: string;
+    forma?: string;
+    data: string;                  // YYYY-MM-DD
+    payment_id?: string;
+    pendente: boolean;
+  };
+  cnpj?: string;                   // CNPJ formatado
+  razao_social?: string;           // Razão Social oficial
+  socios?: string[];               // Lista de sócios administradores
+  socio_principal?: string;        // Nome do sócio principal
+  cnae?: string;                   // Descrição da atividade econômica
+  situacao_cnpj?: string;          // ATIVA, BAIXADA, etc.
+  diagnostico_presenca?: string;   // Diagnóstico de velocidade/HTTPS/mobile
+  aprovado_triagem?: boolean;      // Indica se foi aprovado da quarentena de mineração
   created_at: string;
   updated_at: string;
 }
@@ -222,7 +244,8 @@ export const DEFAULT_STATUSES: StatusConfig[] = [
   { id: 'proposta_enviada', label: 'Proposta enviada', group: 'active', color: '#f97316', cadenceDays: 3 },
   { id: 'negociacao', label: 'Negociação', group: 'active', color: '#ec4899', cadenceDays: 2 },
   
-  // Pausado
+  // Pausado / Quarentena
+  { id: 'minerado', label: 'Minerado (Triagem)', group: 'paused', color: '#14b8a6', cadenceDays: 0 },
   { id: 'retomar', label: 'Retomar depois', group: 'paused', color: '#64748b', cadenceDays: 15 },
   
   // Encerrados
@@ -246,6 +269,7 @@ export const INACTIVE_FOLLOWUP_STATUS_IDS = new Set(
 export function isLeadActiveForFollowup(lead: ClientLead): boolean {
   if (lead.fase !== 'prospeccao') return false;
   if (!lead.status_id) return true;
+  if (lead.status_id === 'minerado') return false;
   if (INACTIVE_FOLLOWUP_STATUS_IDS.has(lead.status_id)) return false;
   if (lead.status_id.startsWith('recusou_') || lead.status_id.startsWith('sem_resp_')) return false;
   return true;

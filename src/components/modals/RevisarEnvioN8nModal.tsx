@@ -100,7 +100,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#27272a] bg-[#141418] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/20 to-violet-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
               <Send size={18} />
             </div>
             <div>
@@ -365,7 +365,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
               type="button"
               disabled={loading || leads.length === 0}
               onClick={handleSubmit}
-              className="px-5 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold rounded-xl transition-all shadow-md shadow-indigo-600/30 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

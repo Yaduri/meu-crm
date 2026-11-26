@@ -4,6 +4,7 @@ import { NICHOS_PADRAO, DEFAULT_STATUSES } from '../../types/crm';
 import { parseConversationScript } from '../../utils/conversationScript';
 import { extrairCidadeLead } from '../../utils/segmentoHelper';
 import { calcularDataFollowup } from '../../utils/dateFormat';
+import { BotNaConversa } from '../BotNaConversa';
 import { X, AlertCircle, Trash2, FileText, Sparkles, Loader2, ClipboardPaste, MessageSquare, Clock, Copy, Check, Send, MapPin, Bot, User } from 'lucide-react';
 
 interface LeadModalProps {
@@ -247,6 +248,11 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
+          {/* Bot do WhatsApp nessa conversa (só para lead já salvo) */}
+          {initialLead?.whatsapp && (
+            <BotNaConversa telefone={initialLead.whatsapp} className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl" />
+          )}
+
           {/* Magic Paste Box (Feature #6) */}
           <div className="p-3 bg-[#18181b] border border-emerald-500/30 rounded-xl space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">

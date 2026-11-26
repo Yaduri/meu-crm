@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { Menu, Plus, Search } from 'lucide-react';
+import { Menu, Plus, Search, CreditCard } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { HojeView } from './components/views/HojeView';
 import { LeadModal } from './components/modals/LeadModal';
@@ -179,6 +179,8 @@ export function App() {
   const [editingLead, setEditingLead] = useState<ClientLead | null>(null);
   const [isMigrationOpen, setIsMigrationOpen] = useState(false);
   const [closingLead, setClosingLead] = useState<ClientLead | null>(null);
+  // Avisos de pagamento do Asaas que você escondeu nesta sessão ("Depois")
+  const [pagamentosDispensados, setPagamentosDispensados] = useState<Set<string>>(new Set());
   const [selectedProposalLead, setSelectedProposalLead] = useState<ClientLead | null>(null);
   const [selectedBriefingProject, setSelectedBriefingProject] = useState<Project | null>(null);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -255,12 +257,18 @@ export function App() {
   const [d1Hydrated, setD1Hydrated] = useState(false);
   const d1HydratedRef = useRef(false);
   const deletedLeadIdsRef = useRef<Set<string>>(new Set());
+  // Horário da última leitura do servidor: o salvamento manda junto para não apagar
+  // leads que chegaram depois (ex: contato novo criado pelo bot do WhatsApp)
+  const lastServerReadRef = useRef<string>('');
 
   const syncWithD1 = useCallback(async () => {
     try {
       const res = await fetch('/api/state', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
+      if (data.success && typeof data.server_time === 'string') {
+        lastServerReadRef.current = data.server_time;
+      }
       if (data.success && data.hasData && data.state) {
         // Registra histórico de leads excluídos vindos do servidor (tombstones)
         if (Array.isArray(data.state.deleted_lead_ids)) {
@@ -377,6 +385,7 @@ export function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          synced_at: lastServerReadRef.current || undefined,
           leads,
           projects,
           installments,
@@ -472,6 +481,7 @@ export function App() {
         return {
           ...l,
           status_id: targetStatusId,
+          aprovado_triagem: targetStatusId !== 'minerado' ? true : l.aprovado_triagem,
           proximo_followup: nextDateStr,
           updated_at: new Date().toISOString()
         };
@@ -490,6 +500,9 @@ export function App() {
   }) => {
     if (!closingLead) return;
 
+    // Pagamento que o Asaas já confirmou (link de cartão do bot): entra como parcela paga
+    const pagoAsaas = closingLead.pagamento_asaas?.pendente ? closingLead.pagamento_asaas : undefined;
+
     setLeads(prev => prev.map(l => {
       if (l.id === closingLead.id) {
         return {
@@ -498,6 +511,7 @@ export function App() {
           fase: 'projeto',
           implantacao: projectData.implantacao,
           mensalidade: projectData.mensalidade,
+          pagamento_asaas: l.pagamento_asaas ? { ...l.pagamento_asaas, pendente: false } : undefined,
           updated_at: new Date().toISOString()
         };
       }
@@ -544,6 +558,17 @@ export function App() {
         pago: false
       }
     ];
+
+    if (pagoAsaas) {
+      // Cartão no valor cheio quita as duas metades; só a entrada quita a primeira
+      const quitouTudo = pagoAsaas.valor >= projectData.implantacao - 0.01;
+      newInstallments.forEach((inst, i) => {
+        if (i === 0 || quitouTudo) {
+          inst.pago = true;
+          inst.pago_em = pagoAsaas.data;
+        }
+      });
+    }
 
     setProjects(prev => [newProject, ...prev]);
     setInstallments(prev => [...newInstallments, ...prev]);
@@ -595,19 +620,25 @@ export function App() {
   const handleSaveLead = (leadData: Partial<ClientLead>) => {
     const nowIso = new Date().toISOString();
     if (editingLead && editingLead.id) {
+      // Fechado (Ganho) só vale passando pela tela de venda (cria projeto, parcelas e muda a fase).
+      // Salva o resto do formulário com o status anterior e abre a tela de venda.
+      const atual = leads.find(l => l.id === editingLead.id);
+      const abrirVenda = leadData.status_id === 'fechado' && !!atual && atual.fase !== 'projeto' && atual.fase !== 'carteira';
+      const dados = abrirVenda ? { ...leadData, status_id: atual!.status_id } : leadData;
       let updatedSavedLead: ClientLead | null = null;
       setLeads(prev => prev.map(l => {
         if (l.id === editingLead.id) {
           updatedSavedLead = {
             ...l,
-            ...leadData,
-            cidade: leadData.cidade?.trim() || undefined,
+            ...dados,
+            cidade: dados.cidade?.trim() || undefined,
             updated_at: nowIso
           } as ClientLead;
           return updatedSavedLead;
         }
         return l;
       }));
+      if (abrirVenda) setClosingLead({ ...atual!, ...dados } as ClientLead);
       if (updatedSavedLead) {
         fetch('/api/leads/import', {
           method: 'POST',
@@ -702,6 +733,15 @@ export function App() {
   };
 
   const handleBulkUpdateLeads = (leadIds: string[], updates: Partial<ClientLead>) => {
+    // Fechado (Ganho) em lote pularia a tela de venda: com 1 lead abre a tela, com vários não aplica
+    if (updates.status_id === 'fechado') {
+      if (leadIds.length === 1) {
+        handleMoveLeadStatus(leadIds[0], 'fechado');
+      } else {
+        alert('Para marcar como Fechado (Ganho), feche um lead por vez: cada venda precisa dos dados do projeto.');
+      }
+      return;
+    }
     const idSet = new Set(leadIds);
     const nowIso = new Date().toISOString();
     setLeads(prev =>
@@ -1134,6 +1174,9 @@ export function App() {
   const carteiraClients = leads.filter(l => l.fase === 'carteira' || projects.some(p => p.client_id === l.id && p.etapa === 'No ar / Entregue'));
 
   const todayForCounts = new Date().toISOString().slice(0, 10);
+  // Pagamentos confirmados pelo Asaas que ainda não viraram fechamento (projeto + parcelas)
+  const pagamentosPendentes = leads.filter(l => l.pagamento_asaas?.pendente && l.status_id !== 'fechado' && !pagamentosDispensados.has(l.id));
+
   const counts = {
     hoje: leads.filter(l => isLeadActiveForFollowup(l) && l.proximo_followup && l.proximo_followup <= todayForCounts).length,
     prospeccao: leads.filter(l => l.fase === 'prospeccao').length,
@@ -1210,6 +1253,41 @@ export function App() {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
       />
+
+      {pagamentosPendentes.length > 0 && (
+        <div className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] space-y-2" role="status" aria-live="polite">
+          {pagamentosPendentes.map(l => (
+            <div key={l.id} className="bg-[#121215] border border-emerald-500/40 rounded-xl p-3.5 shadow-lg shadow-black/50">
+              <div className="flex items-start gap-2.5">
+                <CreditCard size={16} className="text-emerald-400 mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-semibold text-zinc-100">Pagamento confirmado no Asaas</div>
+                  <div className="text-xs text-zinc-300 mt-0.5 truncate" title={l.nome}>{l.nome}</div>
+                  <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
+                    R$ {(l.pagamento_asaas?.valor || 0).toLocaleString('pt-BR')}{l.pagamento_asaas?.descricao ? ` · ${l.pagamento_asaas.descricao}` : ''}
+                  </div>
+                  <div className="flex items-center gap-2 mt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setClosingLead(l)}
+                      className="min-h-[34px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      Registrar fechamento
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPagamentosDispensados(prev => new Set(prev).add(l.id))}
+                      className="min-h-[34px] px-3 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 text-xs transition-colors cursor-pointer"
+                    >
+                      Depois
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#09090b] text-zinc-400 text-xs">Carregando módulo...</div>}>
         {currentView === 'hoje' && (

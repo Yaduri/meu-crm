@@ -34,11 +34,124 @@ type Bindings = {
   TELEGRAM_BOT_TOKEN?: string;
   GEMINI_API_KEY?: string;
   GEMINI_MODEL?: string;
+  N8N_CRM_TOKEN?: string;        // Segredo compartilhado com o fluxo "CRM → bot" do n8n (wrangler secret put N8N_CRM_TOKEN)
+  N8N_STATUS_WEBHOOK_URL?: string; // Opcional: URL do webhook crm-status do n8n
 };
+
+// Status do CRM que fazem o bot parar de falar com o contato (encerrados e ganhos)
+const STATUS_QUE_PAUSAM_BOT = new Set([
+  'sem_resp_abordagem', 'parou_responder', 'sem_resp_previa', 'sem_resp_proposta',
+  'recusou_preco', 'recusou_ja_tem', 'recusou_sem_interesse', 'recusou_outro', 'fechado'
+]);
+
+// Descobre a URL do webhook crm-status do n8n (variável, configurações do CRM ou padrão)
+async function urlWebhookStatusN8n(env: Bindings): Promise<string> {
+  if (env.N8N_STATUS_WEBHOOK_URL) return env.N8N_STATUS_WEBHOOK_URL;
+  for (const key of ['settings', 'crm_settings']) {
+    try {
+      const row = await env.DB.prepare('SELECT value FROM crm_kv WHERE key = ?').bind(key).first<{ value: string }>();
+      const parsed = row?.value ? JSON.parse(row.value) : null;
+      if (parsed?.n8nStatusWebhookUrl) return String(parsed.n8nStatusWebhookUrl);
+      if (parsed?.n8nWebhookUrl) return new URL(String(parsed.n8nWebhookUrl)).origin + '/webhook/crm-status';
+    } catch { /* tenta a próxima */ }
+  }
+  return 'https://n8n.yagoduarte.com.br/webhook/crm-status';
+}
+
+// Outro webhook do mesmo n8n (ex: bot-controle)
+async function urlWebhookN8n(env: Bindings, caminho: string): Promise<string> {
+  return new URL(await urlWebhookStatusN8n(env)).origin + '/webhook/' + caminho;
+}
+
+// Endereço workers.dev não passa pelo login do Cloudflare Access: lá só entram as chamadas do n8n, com o token
+const ROTAS_DO_N8N = new Set([
+  'POST /api/prospeccao/webhook-n8n',
+  'GET /api/relatorio/hoje',
+  'GET /api/relatorio/semana',
+]);
+function chamadaDoN8nAutorizada(request: Request, env: Bindings, url: URL): boolean {
+  if (!ROTAS_DO_N8N.has(`${request.method} ${url.pathname}`)) return false;
+  const esperado = env.N8N_CRM_TOKEN || '';
+  return !!esperado && request.headers.get('x-crm-token') === esperado;
+}
+
+// Se o lead saiu para um status encerrado/ganho (ou para projeto/carteira), monta o aviso para o bot
+function mudancaQuePausaBot(
+  anterior: { status_id: string | null; fase: string | null } | undefined,
+  lead: Record<string, unknown>
+): Record<string, unknown> | null {
+  if (!anterior || !lead.whatsapp) return null;
+  const novoStatus = String(lead.status_id || 'abordar');
+  const novaFase = String(lead.fase || 'prospeccao');
+  const mudou = anterior.status_id !== novoStatus || (anterior.fase || 'prospeccao') !== novaFase;
+  if (!mudou || !(STATUS_QUE_PAUSAM_BOT.has(novoStatus) || novaFase !== 'prospeccao')) return null;
+  return {
+    event: 'status_crm',
+    telefone: String(lead.whatsapp),
+    nome: String(lead.nome || ''),
+    status: novoStatus,
+    fase: novaFase,
+    ganho: novoStatus === 'fechado' || novaFase !== 'prospeccao'
+  };
+}
+
+// Avisa o n8n que você mudou o status de leads no CRM (o bot pausa / o follow-up para)
+async function avisarN8nMudancaStatus(env: Bindings, mudancas: Array<Record<string, unknown>>): Promise<void> {
+  if (mudancas.length === 0) return;
+  const url = await urlWebhookStatusN8n(env);
+  for (const m of mudancas) {
+    try {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-crm-token': env.N8N_CRM_TOKEN || '' },
+        body: JSON.stringify(m)
+      });
+    } catch (e) {
+      console.warn('Falha ao avisar o n8n da mudança de status', e);
+    }
+  }
+}
 
 const app = new Hono<{ Bindings: Bindings }>();
 
 app.use('/api/*', cors());
+
+// Normaliza qualquer nicho para Title Case padronizado
+function normalizarNicho(nicho?: string | null): string {
+  if (!nicho) return 'Geral';
+  const trimmed = nicho.trim();
+  if (!trimmed) return 'Geral';
+  const preposicoes = new Set(['de', 'da', 'do', 'das', 'dos', 'em', 'e', 'para', 'com', 'a', 'o']);
+  return trimmed
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && preposicoes.has(lower)) {
+        return lower;
+      }
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
+// Canonicaliza telefones brasileiros para desduplicação precisa (remove DDI 55, pontuações e padroniza 9º dígito)
+function getCanonicalPhone(raw?: unknown): string {
+  if (!raw) return '';
+  let digits = String(raw).replace(/\D/g, '');
+  if (!digits) return '';
+  // Se começar com 55 e tiver 12 ou 13 dígitos (DDI 55 + DDD + 8 ou 9 dígitos)
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) {
+    digits = digits.slice(2);
+  }
+  // Se for celular com 10 dígitos (DDD + 8 dígitos iniciando em 6, 7, 8 ou 9), insere o nono dígito
+  if (digits.length === 10) {
+    const ddd = digits.slice(0, 2);
+    if (['6', '7', '8', '9'].includes(digits.charAt(2))) {
+      digits = ddd + '9' + digits.slice(2);
+    }
+  }
+  return digits;
+}
 
 // Helper para consultar o Google Gemini (gemini-3.5-flash-lite)
 async function callGemini(env: Bindings, prompt: string, jsonMode = false): Promise<string> {
@@ -152,6 +265,8 @@ async function markLeadsDeleted(db: D1Database, ids: string[]): Promise<void> {
 // Carregar todo o estado sincronizado do CRM direto do Cloudflare D1
 app.get('/api/state', async (c) => {
   try {
+    // Horário da leitura: a aba devolve no próximo salvamento para não apagar leads que ainda não viu
+    const lidoEm = new Date().toISOString();
     const { results } = await c.env.DB.prepare('SELECT key, value, updated_at FROM crm_kv').all<{
       key: string;
       value: string;
@@ -206,6 +321,7 @@ app.get('/api/state', async (c) => {
     c.header('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     return c.json({
       success: true,
+      server_time: lidoEm,
       hasData: Object.keys(state).length > 0 && Array.isArray(state.leads) && state.leads.length > 0,
       state
     });
@@ -221,6 +337,7 @@ app.post('/api/state', async (c) => {
     const body = await c.req.json<Record<string, unknown>>();
     const now = new Date().toISOString();
     const statements: D1PreparedStatement[] = [];
+    const mudancasStatus: Array<Record<string, unknown>> = [];
 
     const keys = [
       'projects',
@@ -248,13 +365,23 @@ app.post('/api/state', async (c) => {
 
       // 1. Buscar IDs e updated_at atuais para gravação diferencial (Delta Save)
       // Evita regravar leads inalterados, reduzindo o consumo de writes do D1 em mais de 99%
-      const existingRows = await c.env.DB.prepare('SELECT id, updated_at FROM leads').all<{ id: string; updated_at: string | null }>();
+      const existingRows = await c.env.DB.prepare('SELECT id, status_id, fase, updated_at FROM leads').all<{ id: string; status_id: string | null; fase: string | null; updated_at: string | null }>();
       const existingMap = new Map<string, string | null>(existingRows.results.map(r => [r.id, r.updated_at]));
+      const existingStatus = new Map(existingRows.results.map(r => [r.id, { status_id: r.status_id, fase: r.fase }]));
+      // Momento da última leitura do servidor por esta aba: leads criados/alterados depois disso
+      // (ex: lead novo vindo do WhatsApp) ainda não chegaram nela e não podem ser apagados
+      const syncedAt = typeof body.synced_at === 'string' ? body.synced_at : '';
 
-      // 2. Remover leads excluídos
+      // 2. Remover leads excluídos (protegendo leads minerados em quarentena)
       const deletedInThisSync: string[] = [];
       for (const row of existingRows.results) {
         if (!incomingIds.has(row.id)) {
+          if (row.status_id === 'minerado') {
+            continue;
+          }
+          if (syncedAt && row.updated_at && row.updated_at > syncedAt) {
+            continue;
+          }
           statements.push(c.env.DB.prepare('DELETE FROM leads WHERE id = ?').bind(row.id));
           deletedInThisSync.push(row.id);
         }
@@ -282,6 +409,10 @@ app.post('/api/state', async (c) => {
           if (existingMap.has(leadId) && existingUpdatedAt && existingUpdatedAt >= leadUpdatedAt) {
             continue;
           }
+
+          // Você mudou o status (ou a fase) no CRM para encerrado/ganho: avisa o bot
+          const aviso = mudancaQuePausaBot(existingStatus.get(leadId), lead);
+          if (aviso) mudancasStatus.push(aviso);
 
           statements.push(
             c.env.DB.prepare(
@@ -356,7 +487,12 @@ app.post('/api/state', async (c) => {
       await c.env.DB.batch(statements.slice(i, i + 50));
     }
 
-    return c.json({ success: true, updated_at: now });
+    // Avisa o bot em segundo plano, sem atrasar o salvamento
+    if (mudancasStatus.length > 0) {
+      c.executionCtx.waitUntil(avisarN8nMudancaStatus(c.env, mudancasStatus));
+    }
+
+    return c.json({ success: true, updated_at: now, avisos_bot: mudancasStatus.length });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro ao salvar no D1';
     return c.json({ success: false, error: message }, 500);
@@ -404,11 +540,24 @@ app.post('/api/leads/import', async (c) => {
 
     const now = new Date().toISOString();
     const statements: D1PreparedStatement[] = [];
+    const mudancasStatus: Array<Record<string, unknown>> = [];
+
+    // Status atual dos leads editados, para avisar o bot se você encerrou/fechou algum
+    const ids = leads.filter(l => l.id).map(l => String(l.id));
+    const existingStatus = new Map<string, { status_id: string | null; fase: string | null }>();
+    for (let i = 0; i < ids.length; i += 90) {
+      const lote = ids.slice(i, i + 90);
+      const rows = await c.env.DB.prepare(`SELECT id, status_id, fase FROM leads WHERE id IN (${lote.map(() => '?').join(',')})`)
+        .bind(...lote).all<{ id: string; status_id: string | null; fase: string | null }>();
+      for (const r of rows.results) existingStatus.set(r.id, { status_id: r.status_id, fase: r.fase });
+    }
 
     for (const lead of leads) {
       if (!lead.id) continue;
       const leadId = String(lead.id);
       const leadUpdatedAt = lead.updated_at ? String(lead.updated_at) : now;
+      const aviso = mudancaQuePausaBot(existingStatus.get(leadId), lead);
+      if (aviso) mudancasStatus.push(aviso);
 
       statements.push(
         c.env.DB.prepare(
@@ -439,7 +588,11 @@ app.post('/api/leads/import', async (c) => {
       await c.env.DB.batch(statements.slice(i, i + 50));
     }
 
-    return c.json({ ok: true, imported: statements.length });
+    if (mudancasStatus.length > 0) {
+      c.executionCtx.waitUntil(avisarN8nMudancaStatus(c.env, mudancasStatus));
+    }
+
+    return c.json({ ok: true, imported: statements.length, avisos_bot: mudancasStatus.length });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro ao importar leads';
     return c.json({ ok: false, error: message }, 500);
@@ -999,7 +1152,8 @@ app.post('/api/prospeccao/enviar-n8n', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'MeuCRM-N8N-Sync/1.0'
+        'User-Agent': 'MeuCRM-N8N-Sync/1.0',
+        'x-crm-token': c.env.N8N_CRM_TOKEN || ''
       },
       body: JSON.stringify(payload)
     });
@@ -1042,8 +1196,12 @@ app.post('/api/prospeccao/enviar-n8n', async (c) => {
             parsed.enviado_n8n = true;
             parsed.data_envio_n8n = parsed.data_envio_n8n || nowIso;
             parsed.updated_at = nowIso;
-            await c.env.DB.prepare('UPDATE leads SET data_json = ?, updated_at = ? WHERE id = ?')
-              .bind(JSON.stringify(parsed), nowIso, lid)
+            // Mandar para o n8n aprova o lead da triagem: o servidor já grava "A abordar"
+            // (a tela também muda, mas a gravação dela pode ser descartada se o relógio do computador estiver atrasado)
+            if (parsed.status_id === 'minerado') parsed.status_id = 'abordar';
+            if (parsed.aprovado_triagem === false) parsed.aprovado_triagem = true;
+            await c.env.DB.prepare('UPDATE leads SET status_id = ?, data_json = ?, updated_at = ? WHERE id = ?')
+              .bind(String(parsed.status_id || 'abordar'), JSON.stringify(parsed), nowIso, lid)
               .run();
           } catch {
             // ignore JSON parse error
@@ -1089,7 +1247,8 @@ app.post('/api/prospeccao/testar-n8n', async (c) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'User-Agent': 'MeuCRM-N8N-Tester/1.0'
+        'User-Agent': 'MeuCRM-N8N-Tester/1.0',
+        'x-crm-token': c.env.N8N_CRM_TOKEN || ''
       },
       body: JSON.stringify(testPayload)
     });
@@ -1129,21 +1288,60 @@ app.post('/api/prospeccao/testar-n8n', async (c) => {
 });
 
 // 3. Webhook de retorno do N8N para o CRM (Sincronização em tempo real)
+// Eventos aceitos:
+//   abordado / enviado        -> bot mandou a abordagem da planilha
+//   sem_whatsapp / invalido   -> número sem WhatsApp
+//   resposta                  -> o lead mandou mensagem (com o bot ativo ou pausado)
+//   contato_dono              -> você mandou mensagem pelo celular
+//   novo_contato              -> conversa de trabalho com número que não está no CRM (cria o lead)
+//   lead / chamar_dono        -> IA qualificou o lead ou pediu você
+//   followup_enviado          -> follow-up automático enviado (ultima: true = última tentativa)
+//   parou_responder           -> sequência de follow-up encerrada sem resposta
+//   recusou                   -> IA encerrou a conversa (sem interesse, engano)
+//   encerrado                 -> legado: decide entre parou_responder e recusou pelo motivo
+const STATUS_ENCERRADOS = new Set([
+  'sem_resp_abordagem', 'parou_responder', 'sem_resp_previa', 'sem_resp_proposta',
+  'recusou_preco', 'recusou_ja_tem', 'recusou_sem_interesse', 'recusou_outro'
+]);
+// Ordem do funil: o webhook só avança o status, nunca volta (ex: resposta não tira de "Negociação")
+const ORDEM_FUNIL = ['minerado', 'abordar', 'abordado', 'conversa', 'pediu_valor', 'previa_producao', 'previa_enviada', 'proposta_enviada', 'negociacao'];
+
+// Data de hoje no horário de Brasília (YYYY-MM-DD)
+function hojeBrasil(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+}
+
+// Soma dias corridos a partir de hoje (Brasília); sábado e domingo vão para segunda
+function diaDeFollowup(dias: number): string {
+  const d = new Date(hojeBrasil() + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + dias);
+  const dow = d.getUTCDay();
+  if (dow === 6) d.setUTCDate(d.getUTCDate() + 2);
+  else if (dow === 0) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 app.post('/api/prospeccao/webhook-n8n', async (c) => {
   try {
     const body = await c.req.json<Record<string, unknown>>();
-    const event = String(body.event || body.status || '').toLowerCase().trim();
+    const rawEvent = String(body.event || body.status || '').toLowerCase().trim();
     const leadId = body.id ? String(body.id) : null;
     const rawTelefone = String(body.telefone || body.numero || body.jid || '').split('@')[0].replace(/\D/g, '');
     const mensagem = String(body.mensagem || body.texto || body.mensagem_enviada || '').trim();
     const tipoEnviado = body.tipo || body.tipo_enviado;
     const motivo = String(body.motivo || body.lead || body.dados || '').trim();
+    const nomeContato = String(body.nome || '').trim();
+
+    // "encerrado" antigo: o follow-up manda com motivo de sequência, a IA manda recusa/engano
+    const event = rawEvent === 'encerrado'
+      ? (/follow-?up|sequ[êe]ncia/i.test(motivo) ? 'parou_responder' : 'recusou')
+      : rawEvent;
 
     if (!leadId && rawTelefone.length < 8) {
       return c.json({ ok: false, error: 'Identificador do lead (id ou telefone/jid) não informado' }, 400);
     }
 
-    // Busca lead no D1
+    // Busca lead no D1: pelo id, senão pelo telefone (comparação exata do número canônico)
     let leadRow: { id: string; status_id: string; data_json: string } | null = null;
     if (leadId) {
       leadRow = await c.env.DB.prepare('SELECT id, status_id, data_json FROM leads WHERE id = ?').bind(leadId).first();
@@ -1151,25 +1349,69 @@ app.post('/api/prospeccao/webhook-n8n', async (c) => {
 
     if (!leadRow && rawTelefone.length >= 8) {
       const last8 = rawTelefone.slice(-8);
-      const candidates = await c.env.DB.prepare("SELECT id, status_id, data_json FROM leads WHERE data_json LIKE ? LIMIT 10")
+      const canonico = getCanonicalPhone(rawTelefone);
+      const candidates = await c.env.DB.prepare("SELECT id, status_id, data_json FROM leads WHERE data_json LIKE ? LIMIT 20")
         .bind(`%${last8}%`)
         .all<{ id: string; status_id: string; data_json: string }>();
 
-      if (candidates.results.length > 0) {
-        leadRow = candidates.results.find(row => {
-          try {
-            const parsed = JSON.parse(row.data_json);
-            const w = String(parsed.whatsapp || parsed.telefone || '').replace(/\D/g, '');
-            return w.includes(last8);
-          } catch {
-            return false;
-          }
-        }) || candidates.results[0];
-      }
+      const comTelefone = candidates.results.map(row => {
+        let tel = '';
+        try {
+          const parsed = JSON.parse(row.data_json);
+          tel = String(parsed.whatsapp || parsed.telefone || '');
+        } catch { /* ignora linha corrompida */ }
+        return { row, tel: tel.replace(/\D/g, '') };
+      });
+      const exato = comTelefone.find(x => x.tel && getCanonicalPhone(x.tel) === canonico);
+      const terminaIgual = comTelefone.filter(x => x.tel.endsWith(last8));
+      // Sem número exato, só aceita se houver um único lead com os mesmos 8 últimos dígitos
+      leadRow = exato?.row || (terminaIgual.length === 1 ? terminaIgual[0].row : null);
     }
 
+    const hoje = hojeBrasil();
+    const agoraIso = new Date().toISOString();
+    // Data do próximo follow-up calculada pelo n8n (o dia em que o fluxo de follow-up vai mesmo mandar)
+    const pfBot = String(body.proximo_followup || '').slice(0, 10);
+    const proximoDoBot = /^\d{4}-\d{2}-\d{2}$/.test(pfBot) ? pfBot : null;
+
     if (!leadRow) {
+      // Contato que não está no CRM (ex: indicação): o n8n manda novo_contato só para conversa de trabalho
+      if (event === 'novo_contato' && rawTelefone.length >= 10) {
+        const id = `lead_whats_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const whatsapp = getCanonicalPhone(rawTelefone);
+        const novo: Record<string, unknown> = {
+          id,
+          nome: nomeContato || `Contato WhatsApp ${whatsapp}`,
+          nicho: 'Geral',
+          whatsapp,
+          presenca_digital: 'Sem site',
+          origem: 'Indicação',
+          status_id: 'conversa',
+          fase: 'prospeccao',
+          ultimo_contato: hoje,
+          proximo_followup: diaDeFollowup(2),
+          followups_sem_resposta: 0,
+          implantacao: 0,
+          mensalidade: 0,
+          observacoes: `[WhatsApp ${hoje}]: Contato chegou pelo WhatsApp (lead criado automaticamente pelo bot).`,
+          ultima_mensagem: mensagem || undefined,
+          ultima_mensagem_em: mensagem ? agoraIso : undefined,
+          interacoes: [],
+          enviado_n8n: true,
+          created_at: agoraIso,
+          updated_at: agoraIso,
+        };
+        await c.env.DB.prepare(
+          'INSERT INTO leads (id, nome, nicho, status_id, fase, proximo_followup, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(id, novo.nome, novo.nicho, 'conversa', 'prospeccao', novo.proximo_followup, JSON.stringify(novo), agoraIso).run();
+        return c.json({ ok: true, criado: true, lead_id: id, lead_nome: novo.nome, status_novo: 'conversa' });
+      }
       return c.json({ ok: false, error: 'Lead não encontrado no CRM com o número/ID informado' }, 404);
+    }
+
+    // Já existe: novo_contato não tem mais nada a fazer (a mensagem já veio no evento "resposta")
+    if (event === 'novo_contato') {
+      return c.json({ ok: true, criado: false, lead_id: leadRow.id });
     }
 
     let parsedLead: Record<string, unknown> = {};
@@ -1179,118 +1421,169 @@ app.post('/api/prospeccao/webhook-n8n', async (c) => {
       parsedLead = {};
     }
 
-    const now = new Date();
-    const todayStr = now.toISOString().slice(0, 10); // YYYY-MM-DD
-
-    // Helper para calcular datas de follow-up pulando fins de semana (Sábado e Domingo jogam pra Segunda-feira)
-    const calcFollowupDate = (daysOffset: number): string => {
-      const target = new Date(now.getTime() + daysOffset * 86400000);
-      const day = target.getUTCDay(); // 0 = Domingo, 6 = Sábado
-      if (day === 6) {
-        target.setUTCDate(target.getUTCDate() + 2);
-      } else if (day === 0) {
-        target.setUTCDate(target.getUTCDate() + 1);
-      }
-      return target.toISOString().slice(0, 10);
+    const statusAtual = String(leadRow.status_id || parsedLead.status_id || 'abordar');
+    const naProspeccao = (parsedLead.fase || 'prospeccao') === 'prospeccao';
+    const ganho = statusAtual === 'fechado';
+    const anotar = (linha: string) => {
+      const obsAtual = String(parsedLead.observacoes || '').trim();
+      parsedLead.observacoes = obsAtual ? `${obsAtual}\n${linha}` : linha;
+    };
+    // Avança no funil sem voltar; projeto/carteira e fechado nunca mudam de status por aqui
+    const avancarPara = (alvo: string): string => {
+      if (!naProspeccao || ganho) return statusAtual;
+      if (STATUS_ENCERRADOS.has(statusAtual) || statusAtual === 'retomar') return alvo;
+      const atual = ORDEM_FUNIL.indexOf(statusAtual);
+      return atual < ORDEM_FUNIL.indexOf(alvo) ? alvo : statusAtual;
+    };
+    // Encerra só quem ainda está ativo na prospecção
+    const encerrarComo = (alvo: string): string => {
+      if (!naProspeccao || ganho || STATUS_ENCERRADOS.has(statusAtual)) return statusAtual;
+      return alvo;
     };
 
-    const in2Days = calcFollowupDate(2);
-    const in3Days = calcFollowupDate(3);
-
-    let newStatusId = leadRow.status_id;
-    let nextFollowup = parsedLead.proximo_followup ? String(parsedLead.proximo_followup) : null;
+    let newStatusId = statusAtual;
+    let nextFollowup: string | null = parsedLead.proximo_followup ? String(parsedLead.proximo_followup) : null;
 
     if (['abordado', 'enviado'].includes(event)) {
-      newStatusId = 'abordado';
-      parsedLead.ultimo_contato = todayStr;
+      newStatusId = avancarPara('abordado');
+      parsedLead.ultimo_contato = hoje;
       parsedLead.followups_sem_resposta = 0;
-      nextFollowup = in2Days;
-      if (mensagem) {
-        parsedLead.msg_a_mandar = mensagem;
-        const obsAtual = String(parsedLead.observacoes || '');
-        parsedLead.observacoes = obsAtual 
-          ? `${obsAtual}\n[N8N ${todayStr}]: Abordagem tipo ${tipoEnviado || 'auto'} enviada.`
-          : `[N8N ${todayStr}]: Abordagem tipo ${tipoEnviado || 'auto'} enviada.`;
-      }
+      nextFollowup = proximoDoBot || diaDeFollowup(2);
+      if (mensagem) parsedLead.msg_a_mandar = mensagem;
+      anotar(`[Bot ${hoje}]: Abordagem tipo ${tipoEnviado || 'auto'} enviada.`);
     } else if (['sem_whatsapp', 'invalido'].includes(event)) {
-      newStatusId = 'recusou_outro';
-      const obsAtual = String(parsedLead.observacoes || '');
-      parsedLead.observacoes = `${obsAtual}\n[N8N]: Número sem WhatsApp ativo.`.trim();
+      newStatusId = encerrarComo('recusou_outro');
+      anotar(`[Bot ${hoje}]: Número sem WhatsApp ativo.`);
       nextFollowup = null;
-    } else if (['ja_conversou'].includes(event)) {
-      if (newStatusId === 'abordar') {
-        newStatusId = 'abordado';
-      }
+    } else if (event === 'ja_conversou') {
+      newStatusId = avancarPara('abordado');
     } else if (['resposta', 'resposta_lead', 'conversa', 'mensagem_recebida'].includes(event)) {
-      newStatusId = 'conversa';
-      parsedLead.ultimo_contato = todayStr;
+      // O bot combinou de retomar numa data: um "obrigada" depois da despedida não desfaz o combinado
+      const retomarCombinado = statusAtual === 'retomar' && parsedLead.retomar_pelo_bot === true
+        && !!nextFollowup && nextFollowup > hoje;
+      newStatusId = retomarCombinado ? statusAtual : avancarPara('conversa');
+      parsedLead.ultimo_contato = hoje;
       parsedLead.followups_sem_resposta = 0;
-      nextFollowup = in2Days;
+      if (naProspeccao && !ganho && !retomarCombinado) nextFollowup = proximoDoBot || diaDeFollowup(2);
       if (mensagem) {
-        const obsAtual = String(parsedLead.observacoes || '');
-        parsedLead.observacoes = `${obsAtual}\n[Cliente respondeu ${todayStr}]: ${mensagem}`.trim();
+        parsedLead.ultima_mensagem = mensagem.slice(0, 1000);
+        parsedLead.ultima_mensagem_em = agoraIso;
+      }
+      if (STATUS_ENCERRADOS.has(statusAtual) && newStatusId !== statusAtual) {
+        anotar(`[WhatsApp ${hoje}]: Voltou a responder.`);
+      }
+    } else if (event === 'contato_dono') {
+      // Você falou com o contato pelo celular
+      newStatusId = avancarPara('abordado');
+      parsedLead.ultimo_contato = hoje;
+      if (naProspeccao && !ganho) nextFollowup = diaDeFollowup(2);
+      if (mensagem) {
+        parsedLead.ultima_mensagem_voce = mensagem.slice(0, 1000);
+        parsedLead.ultima_mensagem_voce_em = agoraIso;
       }
     } else if (['lead', 'interessado', 'qualificado', 'chamar_dono', 'handoff'].includes(event)) {
-      newStatusId = 'negociacao';
-      parsedLead.ultimo_contato = todayStr;
-      nextFollowup = todayStr; // Prioridade imediata
-      const obsAtual = String(parsedLead.observacoes || '');
+      newStatusId = avancarPara('negociacao');
+      parsedLead.ultimo_contato = hoje;
+      if (naProspeccao && !ganho) nextFollowup = hoje; // Prioridade imediata
       const tag = event === 'chamar_dono' || event === 'handoff' ? '🚨 ATENÇÃO DONO' : '⭐ LEAD QUALIFICADO IA';
-      parsedLead.observacoes = `${obsAtual}\n[N8N ${tag} - ${todayStr}]: ${motivo || mensagem || 'Cliente interessado'}`.trim();
+      anotar(`[Bot ${tag} - ${hoje}]: ${motivo || mensagem || 'Cliente interessado'}`);
     } else if (['followup', 'followup_enviado'].includes(event)) {
-      parsedLead.ultimo_contato = todayStr;
-      const tentativaNum = body.tentativa !== undefined ? Number(body.tentativa) : null;
-      const count = (tentativaNum && !isNaN(tentativaNum))
+      parsedLead.ultimo_contato = hoje;
+      const tentativaNum = body.tentativa !== undefined ? Number(body.tentativa) : NaN;
+      const count = !isNaN(tentativaNum) && tentativaNum > 0
         ? tentativaNum
         : (typeof parsedLead.followups_sem_resposta === 'number' ? parsedLead.followups_sem_resposta + 1 : 1);
       parsedLead.followups_sem_resposta = count;
 
-      // Cadência dos follow-ups:
-      // Tentativa 1 -> próximo em 2 dias úteis
-      // Tentativa 2 -> próximo em 4 dias úteis
-      // Tentativa >= 3 (ou se N8N marcou como encerrado) -> encerra sequência e move status se não respondido
-      if (count >= 3 || body.encerrado === true) {
+      if (body.ultima === true || body.encerrado === true) {
+        // Última tentativa do bot: sai da fila; se responder depois, o evento "resposta" traz de volta
+        const nuncaRespondeu = statusAtual === 'abordar' || statusAtual === 'abordado';
+        newStatusId = encerrarComo(nuncaRespondeu ? 'sem_resp_abordagem' : 'parou_responder');
         nextFollowup = null;
-        if (newStatusId === 'abordado') {
-          newStatusId = 'parou_responder';
-        }
+        anotar(`[Bot ${hoje}]: Follow-up #${count} enviado (último). Sequência encerrada.`);
       } else {
-        nextFollowup = count === 1 ? in2Days : calcFollowupDate(4);
+        // Mesma cadência do bot: próximo follow-up 2 dias depois do 1º e 4 dias depois do 2º
+        nextFollowup = proximoDoBot || diaDeFollowup(count === 1 ? 2 : 4);
+        anotar(`[Bot ${hoje}]: Follow-up #${count} enviado.`);
       }
-
-      if (body.proximo_followup) {
-        nextFollowup = String(body.proximo_followup).slice(0, 10);
+    } else if (event === 'proposta_enviada') {
+      // Você mandou a proposta pelo comando /proposta no Telegram
+      const link = String(body.link || '').trim();
+      newStatusId = avancarPara('proposta_enviada');
+      parsedLead.ultimo_contato = hoje;
+      parsedLead.followups_sem_resposta = 0;
+      if (link) parsedLead.link_proposta = link;
+      if (naProspeccao && !ganho) nextFollowup = diaDeFollowup(2);
+      anotar(`[Bot ${hoje}]: Proposta enviada${link ? ': ' + link : ''}.`);
+    } else if (event === 'previa_enviada') {
+      // Você mandou a prévia pelo comando /previa no Telegram
+      const link = String(body.link || '').trim();
+      newStatusId = avancarPara('previa_enviada');
+      parsedLead.ultimo_contato = hoje;
+      parsedLead.followups_sem_resposta = 0;
+      if (link) parsedLead.link_previa = link;
+      if (naProspeccao && !ganho) nextFollowup = diaDeFollowup(2);
+      anotar(`[Bot ${hoje}]: Prévia enviada${link ? ': ' + link : ''}.`);
+    } else if (event === 'pagamento_confirmado') {
+      // Asaas confirmou o pagamento do link de cartão. O fechamento (projeto + parcelas) continua sendo
+      // registrado no CRM pelo modal de Fechamento, que aparece como aviso no canto do painel
+      const valorPago = Number(body.valor || 0);
+      newStatusId = avancarPara('negociacao');
+      parsedLead.ultimo_contato = hoje;
+      if (naProspeccao && !ganho) nextFollowup = hoje;
+      parsedLead.pagamento_asaas = {
+        valor: valorPago,
+        descricao: String(body.descricao || ''),
+        forma: String(body.forma || 'cartão'),
+        data: hoje,
+        payment_id: String(body.payment_id || ''),
+        pendente: !ganho,
+      };
+      anotar(`[Asaas ${hoje}]: Pagamento confirmado no ${body.forma || 'cartão'}: ${body.descricao || ''} R$ ${valorPago.toLocaleString('pt-BR')}.`);
+    } else if (event === 'parou_responder') {
+      const nuncaRespondeu = statusAtual === 'abordar' || statusAtual === 'abordado';
+      newStatusId = encerrarComo(nuncaRespondeu ? 'sem_resp_abordagem' : 'parou_responder');
+      nextFollowup = naProspeccao && !ganho ? null : nextFollowup;
+      anotar(`[Bot ${hoje}]: ${motivo || 'Sequência de follow-up encerrada sem resposta'}.`);
+    } else if (['retomar', 'retomar_depois'].includes(event)) {
+      // "Agora não, mais pra frente": o bot combinou de voltar a falar numa data (vai para a fila do Hoje nesse dia)
+      const pedida = String(body.data || body.retomar_em || '').slice(0, 10);
+      const quando = /^\d{4}-\d{2}-\d{2}$/.test(pedida) && pedida > hoje ? pedida : diaDeFollowup(60);
+      if (naProspeccao && !ganho) {
+        newStatusId = 'retomar';
+        nextFollowup = quando;
+        parsedLead.retomar_pelo_bot = true;
       }
-
-      if (mensagem) {
-        const obsAtual = String(parsedLead.observacoes || '');
-        parsedLead.observacoes = `${obsAtual}\n[N8N Follow-up #${count} - ${todayStr}]: ${mensagem}`.trim();
-      }
-    } else if (['encerrado', 'recusou', 'sem_interesse'].includes(event)) {
-      newStatusId = (newStatusId === 'abordado' || newStatusId === 'conversa') ? 'parou_responder' : 'recusou_sem_interesse';
-      nextFollowup = null;
-      if (motivo) {
-        const obsAtual = String(parsedLead.observacoes || '');
-        parsedLead.observacoes = `${obsAtual}\n[N8N Encerrado ${todayStr}]: ${motivo}`.trim();
-      }
+      parsedLead.ultimo_contato = hoje;
+      parsedLead.followups_sem_resposta = 0;
+      const [a, m, d] = quando.split('-');
+      anotar(`[Bot ${hoje}]: Pediu pra retomar depois${motivo ? ` (${motivo})` : ''}. Retomar em ${d}/${m}/${a}.`);
+    } else if (['recusou', 'sem_interesse'].includes(event)) {
+      newStatusId = encerrarComo(/engano|errad|n[ãa]o (é|e) (a|o) /i.test(motivo) ? 'recusou_outro' : 'recusou_sem_interesse');
+      nextFollowup = naProspeccao && !ganho ? null : nextFollowup;
+      anotar(`[Bot encerrou ${hoje}]: ${motivo || 'Sem interesse'}`);
+    } else {
+      return c.json({ ok: false, error: `Evento desconhecido: ${rawEvent || '(vazio)'}` }, 400);
     }
 
+    if (newStatusId !== 'retomar') delete parsedLead.retomar_pelo_bot;
+    // Andou no funil a partir da triagem (ex: o bot abordou um minerado): já não está mais em quarentena
+    if (newStatusId !== 'minerado' && parsedLead.aprovado_triagem === false) parsedLead.aprovado_triagem = true;
     parsedLead.status_id = newStatusId;
     parsedLead.proximo_followup = nextFollowup || undefined;
     parsedLead.enviado_n8n = true;
-    parsedLead.updated_at = new Date().toISOString();
+    parsedLead.updated_at = agoraIso;
     if (!parsedLead.data_envio_n8n) {
-      parsedLead.data_envio_n8n = parsedLead.updated_at;
+      parsedLead.data_envio_n8n = agoraIso;
     }
 
-    // Atualiza D1
     await c.env.DB.prepare(
       'UPDATE leads SET status_id = ?, proximo_followup = ?, data_json = ?, updated_at = ? WHERE id = ?'
     ).bind(
       newStatusId,
       nextFollowup,
       JSON.stringify(parsedLead),
-      parsedLead.updated_at,
+      agoraIso,
       leadRow.id
     ).run();
 
@@ -1298,12 +1591,300 @@ app.post('/api/prospeccao/webhook-n8n', async (c) => {
       ok: true,
       lead_id: leadRow.id,
       lead_nome: parsedLead.nome,
-      status_anterior: leadRow.status_id,
+      status_anterior: statusAtual,
       status_novo: newStatusId,
       proximo_followup: nextFollowup
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Erro ao processar webhook N8N';
+    return c.json({ ok: false, error: message }, 500);
+  }
+});
+
+// 3.1 Bot do WhatsApp na conversa do lead: estado, pausar e retomar
+// (fala com o fluxo "CRM → controle do bot" do n8n, que lê e grava a pausa no Redis)
+async function controleBot(env: Bindings, corpo: Record<string, unknown>): Promise<{ status: number; json: Record<string, unknown> }> {
+  const digitos = String(corpo.telefone || '').replace(/\D/g, '');
+  if (digitos.length < 8) return { status: 400, json: { ok: false, error: 'Telefone inválido' } };
+  if (!env.N8N_CRM_TOKEN) return { status: 500, json: { ok: false, error: 'N8N_CRM_TOKEN não configurado no CRM' } };
+  try {
+    const res = await fetch(await urlWebhookN8n(env, 'bot-controle'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-crm-token': env.N8N_CRM_TOKEN },
+      body: JSON.stringify({ ...corpo, telefone: digitos })
+    });
+    const texto = await res.text();
+    let json: Record<string, unknown>;
+    try {
+      json = JSON.parse(texto);
+    } catch {
+      json = { ok: false, error: `O n8n respondeu HTTP ${res.status}` };
+    }
+    return { status: res.ok ? 200 : 502, json };
+  } catch {
+    return { status: 502, json: { ok: false, error: 'Não consegui falar com o n8n' } };
+  }
+}
+
+app.get('/api/bot/estado', async (c) => {
+  const r = await controleBot(c.env, { acao: 'estado', telefone: c.req.query('telefone') || '' });
+  return c.json(r.json, r.status as 200);
+});
+
+app.post('/api/bot/pausar', async (c) => {
+  const body = await c.req.json<{ telefone?: string; horas?: number }>().catch(() => ({} as { telefone?: string; horas?: number }));
+  const r = await controleBot(c.env, { acao: 'pausar', telefone: body.telefone || '', horas: Number(body.horas) || 0 });
+  return c.json(r.json, r.status as 200);
+});
+
+app.post('/api/bot/retomar', async (c) => {
+  const body = await c.req.json<{ telefone?: string }>().catch(() => ({} as { telefone?: string }));
+  const r = await controleBot(c.env, { acao: 'retomar', telefone: body.telefone || '' });
+  return c.json(r.json, r.status as 200);
+});
+
+// 4. Ingestão de Lote de Leads Minerados (OpenCode / OpenBot / Scripts)
+app.post('/api/prospeccao/mineracao', async (c) => {
+  try {
+    const body = await c.req.json<{
+      leads: Array<Record<string, unknown>>;
+    }>();
+
+    const incoming = Array.isArray(body?.leads) ? body.leads : [];
+    if (incoming.length === 0) {
+      return c.json({ ok: false, error: 'Nenhum lead fornecido no lote' }, 400);
+    }
+
+    const nowIso = new Date().toISOString();
+
+    // 1. Carrega todos os telefones existentes no D1 para desduplicação cirúrgica
+    const existingRows = await c.env.DB.prepare('SELECT id, data_json FROM leads').all<{ id: string; data_json: string }>();
+    const existingPhones = new Set<string>();
+    for (const row of existingRows.results) {
+      try {
+        const p = JSON.parse(row.data_json);
+        const canon = getCanonicalPhone(p.whatsapp || p.telefone);
+        if (canon) existingPhones.add(canon);
+        if (p.whatsapp) existingPhones.add(String(p.whatsapp).replace(/\D/g, ''));
+        if (p.telefone) existingPhones.add(String(p.telefone).replace(/\D/g, ''));
+      } catch {}
+    }
+
+    const inserted: Array<Record<string, unknown>> = [];
+    const skippedDuplicates: string[] = [];
+    const statements = [];
+
+    for (const item of incoming) {
+      const rawZap = item.whatsapp ? String(item.whatsapp) : (item.telefone ? String(item.telefone) : '');
+      const zapClean = rawZap.replace(/\D/g, '');
+      const zapCanon = getCanonicalPhone(rawZap);
+
+      // Se encontrar duplicata pelo formato canônico (sem 55) ou pelos dígitos limpos exatos
+      if ((zapCanon && existingPhones.has(zapCanon)) || (zapClean && existingPhones.has(zapClean))) {
+        skippedDuplicates.push(zapCanon || zapClean);
+        continue;
+      }
+
+      // Registra no conjunto para evitar duplicatas dentro do próprio lote minerado
+      if (zapCanon) existingPhones.add(zapCanon);
+      if (zapClean) existingPhones.add(zapClean);
+
+      const id = String(item.id || `lead_minerado_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+      const nome = String(item.nome || 'Lead Minerado');
+      const nicho = normalizarNicho(String(item.nicho || 'Geral'));
+      const statusId = 'minerado';
+      const fase = 'prospeccao';
+
+      const fullLead = {
+        ...item,
+        id,
+        nome,
+        nicho,
+        implantacao: typeof item.implantacao === 'number' ? item.implantacao : 1200,
+        mensalidade: typeof item.mensalidade === 'number' ? item.mensalidade : 0,
+        presenca_digital: item.presenca_digital || 'Sem site',
+        interacoes: Array.isArray(item.interacoes) ? item.interacoes : [],
+        status_id: statusId,
+        fase,
+        origem: item.origem || 'Agente Mineração OpenCode',
+        aprovado_triagem: false,
+        created_at: item.created_at || nowIso,
+        updated_at: nowIso,
+      };
+
+      statements.push(
+        c.env.DB.prepare(
+          `INSERT INTO leads (id, nome, nicho, status_id, fase, proximo_followup, data_json, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET
+             nome = excluded.nome,
+             nicho = excluded.nicho,
+             status_id = excluded.status_id,
+             data_json = excluded.data_json,
+             updated_at = excluded.updated_at`
+        ).bind(
+          id,
+          nome,
+          nicho,
+          statusId,
+          fase,
+          null,
+          JSON.stringify(fullLead),
+          nowIso
+        )
+      );
+
+      inserted.push(fullLead);
+    }
+
+    if (statements.length > 0) {
+      for (let i = 0; i < statements.length; i += 50) {
+        await c.env.DB.batch(statements.slice(i, i + 50));
+      }
+    }
+
+    return c.json({
+      ok: true,
+      total_recebidos: incoming.length,
+      inseridos: inserted.length,
+      duplicados_descartados: skippedDuplicates.length,
+      leads: inserted
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao processar lote de mineração';
+    return c.json({ ok: false, error: message }, 500);
+  }
+});
+
+// 5. Aprovação de Leads Minerados para o Pipeline Oficial (e opcionalmente envio para N8N)
+app.post('/api/prospeccao/aprovar-minerados', async (c) => {
+  try {
+    const body = await c.req.json<{
+      leadIds: string[];
+      enviarN8n?: boolean;
+    }>();
+
+    const ids = Array.isArray(body?.leadIds) ? body.leadIds.map(String) : [];
+    if (ids.length === 0) {
+      return c.json({ ok: false, error: 'Nenhum lead selecionado para aprovação' }, 400);
+    }
+
+    const nowIso = new Date().toISOString();
+    const approvedLeads: Array<Record<string, unknown>> = [];
+    const statements = [];
+
+    for (const lid of ids) {
+      const row = await c.env.DB.prepare('SELECT id, data_json FROM leads WHERE id = ?').bind(lid).first<{ id: string; data_json: string }>();
+      if (!row?.data_json) continue;
+
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(row.data_json);
+      } catch {
+        continue;
+      }
+
+      parsed.status_id = 'abordar';
+      parsed.aprovado_triagem = true;
+      parsed.updated_at = nowIso;
+
+      if (body.enviarN8n) {
+        parsed.enviado_n8n = true;
+        parsed.data_envio_n8n = nowIso;
+      }
+
+      approvedLeads.push(parsed);
+
+      statements.push(
+        c.env.DB.prepare(
+          `UPDATE leads SET status_id = 'abordar', data_json = ?, updated_at = ? WHERE id = ?`
+        ).bind(JSON.stringify(parsed), nowIso, lid)
+      );
+    }
+
+    if (statements.length > 0) {
+      for (let i = 0; i < statements.length; i += 50) {
+        await c.env.DB.batch(statements.slice(i, i + 50));
+      }
+    }
+
+    // Se selecionou envio para o N8N, faz o disparo direto
+    let n8nDispatched = false;
+    let n8nError: string | null = null;
+    if (body.enviarN8n && approvedLeads.length > 0) {
+      try {
+        let targetUrl = 'https://n8n.yagoduarte.com.br/webhook/prospeccao-leads';
+        const row = await c.env.DB.prepare("SELECT value FROM crm_kv WHERE key = 'crm_settings'").first<{ value: string }>();
+        if (row?.value) {
+          try {
+            const p = JSON.parse(row.value);
+            if (p.n8nWebhookUrl) targetUrl = p.n8nWebhookUrl;
+          } catch {}
+        }
+
+        const payload = approvedLeads.map(l => ({
+          ...l,
+          status: ''
+        }));
+
+        const n8nRes = await fetch(targetUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'User-Agent': 'MeuCRM-N8N-Sync/1.0',
+            'x-crm-token': c.env.N8N_CRM_TOKEN || ''
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (n8nRes.ok) {
+          n8nDispatched = true;
+        } else {
+          n8nError = `N8N HTTP ${n8nRes.status}`;
+        }
+      } catch (e) {
+        n8nError = e instanceof Error ? e.message : 'Falha na conexão com N8N';
+      }
+    }
+
+    return c.json({
+      ok: true,
+      aprovados: approvedLeads.length,
+      enviados_n8n: n8nDispatched,
+      n8n_error: n8nError,
+      leads: approvedLeads
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao aprovar leads minerados';
+    return c.json({ ok: false, error: message }, 500);
+  }
+});
+
+// 6. Descarte em Lote de Leads da Triagem
+app.post('/api/prospeccao/descartar-minerados', async (c) => {
+  try {
+    const body = await c.req.json<{
+      leadIds: string[];
+    }>();
+
+    const ids = Array.isArray(body?.leadIds) ? body.leadIds.map(String) : [];
+    if (ids.length === 0) {
+      return c.json({ ok: false, error: 'Nenhum lead selecionado para descarte' }, 400);
+    }
+
+    const statements = ids.map(id => c.env.DB.prepare('DELETE FROM leads WHERE id = ?').bind(id));
+    for (let i = 0; i < statements.length; i += 50) {
+      await c.env.DB.batch(statements.slice(i, i + 50));
+    }
+
+    await markLeadsDeleted(c.env.DB, ids);
+
+    return c.json({
+      ok: true,
+      descartados: ids.length
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Erro ao descartar leads';
     return c.json({ ok: false, error: message }, 500);
   }
 });
@@ -1641,6 +2222,64 @@ ${summaryList}`;
 }
 
 // Endpoint manual e de ativação do resumo diário no Telegram
+// Relatórios para os comandos /hoje e /semana do Telegram (n8n)
+const ROTULOS_STATUS: Record<string, string> = {
+  abordar: 'A abordar', abordado: 'Abordado', conversa: 'Em conversa', pediu_valor: 'Pediu valor',
+  previa_producao: 'Prévia em produção', previa_enviada: 'Prévia enviada', proposta_enviada: 'Proposta enviada',
+  negociacao: 'Negociação', retomar: 'Retomar depois',
+};
+const ORDEM_PRIORIDADE = ['negociacao', 'proposta_enviada', 'previa_enviada', 'previa_producao', 'pediu_valor', 'conversa', 'abordado', 'abordar', 'retomar'];
+
+app.get('/api/relatorio/hoje', async (c) => {
+  const hoje = hojeBrasil();
+  const rows = await c.env.DB.prepare("SELECT data_json FROM leads WHERE fase = 'prospeccao' AND proximo_followup IS NOT NULL AND proximo_followup <= ?").bind(hoje).all<{ data_json: string }>();
+  const fila = rows.results.map(r => { try { return JSON.parse(r.data_json) as Record<string, unknown>; } catch { return null; } })
+    .filter((l): l is Record<string, unknown> => !!l && !!ROTULOS_STATUS[String(l.status_id || '')])
+    .map(l => {
+      const dias = Math.max(0, Math.round((Date.parse(hoje + 'T12:00:00Z') - Date.parse(String(l.proximo_followup).slice(0, 10) + 'T12:00:00Z')) / 86400000));
+      return { nome: String(l.nome || ''), status: ROTULOS_STATUS[String(l.status_id)], status_id: String(l.status_id), dias, whatsapp: String(l.whatsapp || ''), nicho: String(l.nicho || '') };
+    })
+    .sort((a, b) => ORDEM_PRIORIDADE.indexOf(a.status_id) - ORDEM_PRIORIDADE.indexOf(b.status_id) || b.dias - a.dias);
+  return c.json({ ok: true, hoje, total: fila.length, atrasados: fila.filter(l => l.dias > 0).length, fila: fila.slice(0, 15) });
+});
+
+app.get('/api/relatorio/semana', async (c) => {
+  // Conta o que o bot registrou nas observações nos últimos 7 dias (inclui hoje)
+  const hoje = hojeBrasil();
+  const inicio = new Date(Date.parse(hoje + 'T12:00:00Z') - 6 * 86400000).toISOString().slice(0, 10);
+  const rows = await c.env.DB.prepare('SELECT data_json FROM leads').all<{ data_json: string }>();
+  const cont = { abordagens: 0, followups: 0, responderam: 0, qualificados: 0, previas: 0, propostas: 0, pagamentos: 0, valor_pago: 0, recusas: 0 };
+  const respondeu = new Set<string>();
+  for (const r of rows.results) {
+    let l: Record<string, unknown>;
+    try { l = JSON.parse(r.data_json); } catch { continue; }
+    const id = String(l.id || '');
+    const msgEm = String(l.ultima_mensagem_em || '');
+    if (msgEm) {
+      const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(msgEm));
+      if (dia >= inicio && dia <= hoje) respondeu.add(id);
+    }
+    for (const linha of String(l.observacoes || '').split('\n')) {
+      const m = linha.match(/^\[(Bot|Asaas|WhatsApp)([^\]]*?)(\d{4}-\d{2}-\d{2})\]:\s*(.*)$/);
+      if (!m || m[3] < inicio || m[3] > hoje) continue;
+      const tag = m[1] + m[2]; const txt = m[4];
+      if (/^Abordagem/.test(txt)) cont.abordagens++;
+      else if (/^Follow-up #/.test(txt)) cont.followups++;
+      else if (/^Prévia enviada/.test(txt)) cont.previas++;
+      else if (/^Proposta enviada/.test(txt)) cont.propostas++;
+      else if (/LEAD QUALIFICADO/.test(tag)) cont.qualificados++;
+      else if (/encerrou/.test(tag)) cont.recusas++;
+      else if (m[1] === 'Asaas' && /^Pagamento confirmado/.test(txt)) {
+        cont.pagamentos++;
+        const v = txt.match(/R\$\s*([\d.]+(?:,\d+)?)/);
+        if (v) cont.valor_pago += Number(v[1].replace(/\./g, '').replace(',', '.'));
+      }
+    }
+  }
+  cont.responderam = respondeu.size;
+  return c.json({ ok: true, inicio, fim: hoje, ...cont });
+});
+
 app.post('/api/telegram/summary', async (c) => {
   try {
     const body = await c.req.json<Record<string, string>>();
@@ -1656,6 +2295,17 @@ export default {
   async fetch(request: Request, env: Bindings, ctx: unknown): Promise<Response> {
     const url = new URL(request.url);
     const isPublicPortal = url.hostname === 'propostas.yagoduarte.com.br';
+
+    // workers.dev fica fora do Cloudflare Access: só as rotas do n8n, com o x-crm-token
+    if (url.hostname.endsWith('.workers.dev')) {
+      if (!chamadaDoN8nAutorizada(request, env, url)) {
+        return new Response(JSON.stringify({ ok: false, error: 'Acesso restrito.' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' }
+        });
+      }
+      return app.fetch(request, env, ctx as never);
+    }
 
     // No domínio público de propostas/briefings, bloqueia qualquer acesso ao painel do CRM ou APIs internas
     if (isPublicPortal) {

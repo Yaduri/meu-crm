@@ -417,7 +417,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#27272a] bg-[#141418] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-emerald-400">
               <Sparkles size={18} />
             </div>
             <div>
@@ -613,10 +613,10 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                 type="button"
                 disabled={sendingN8n}
                 onClick={() => handleOpenRevisaoN8n(selectedCnpjs.size > 0)}
-                className="min-h-[32px] bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-xs shadow-indigo-600/30 disabled:opacity-50"
+                className="min-h-[32px] bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-100 font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title="Revisar dados e enviar leads para o fluxo de abordagem no N8N"
               >
-                {sendingN8n ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
+                {sendingN8n ? <Loader2 size={13} className="animate-spin text-zinc-400" /> : <Send size={13} className="text-zinc-400" />}
                 <span>
                   {sendingN8n
                     ? 'Enviando ao N8N...'

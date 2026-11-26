@@ -3,11 +3,11 @@ import type { ClientLead, Project, MonthlyInvoice, Installment } from '../../typ
 import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { parseConversationScript } from '../../utils/conversationScript';
 import { formatDateBR } from '../../utils/dateFormat';
-import { 
+import { BotNaConversa } from '../BotNaConversa';
+import {
   Send, 
   Clock, 
   CheckCircle2, 
-  AlertTriangle,
   History,
   FileText,
   Edit3,
@@ -17,7 +17,6 @@ import {
   Copy,
   Check,
   Loader2,
-  Zap,
   MessageSquare
 } from 'lucide-react';
 
@@ -26,6 +25,25 @@ interface LeadXRayData {
   argumentos: string[];
   roteiro_audio_20s: string;
 }
+
+// Etapas do funil em ordem: quanto mais adiantado, mais urgente responder
+const FUNNEL_ORDER = ['abordar', 'abordado', 'conversa', 'pediu_valor', 'previa_producao', 'previa_enviada', 'proposta_enviada', 'negociacao'];
+const funnelWeight = (statusId: string) => FUNNEL_ORDER.indexOf(statusId);
+
+// Dias inteiros entre a data do follow-up e hoje (0 = hoje)
+const daysLate = (followup: string | undefined, today: string): number => {
+  if (!followup) return 0;
+  const diff = Date.parse(`${today}T12:00:00Z`) - Date.parse(`${followup.slice(0, 10)}T12:00:00Z`);
+  return Math.max(0, Math.round(diff / 86400000));
+};
+
+// Atraso com gradação: o vermelho fica só para quem está esquecido há semanas
+const lateTone = (days: number) => {
+  if (days === 0) return { label: 'Hoje', className: 'text-sky-300' };
+  if (days <= 3) return { label: `há ${days} ${days === 1 ? 'dia' : 'dias'}`, className: 'text-zinc-400' };
+  if (days <= 14) return { label: `há ${days} dias`, className: 'text-amber-400' };
+  return { label: `há ${days} dias`, className: 'text-rose-400' };
+};
 
 interface HojeViewProps {
   leads: ClientLead[];
@@ -75,7 +93,13 @@ export const HojeView: React.FC<HojeViewProps> = ({
   // Classificar followups (apenas leads ativos em prospecção; ignora recusados/encerrados/fechados)
   const overdueLeads = leads.filter(l => isLeadActiveForFollowup(l) && l.proximo_followup && l.proximo_followup < todayStr);
   const todayLeads = leads.filter(l => isLeadActiveForFollowup(l) && l.proximo_followup === todayStr);
-  const pendingQueue = [...overdueLeads, ...todayLeads];
+  // Prioridade: quem está mais adiantado no funil vale mais (negociação antes de "a abordar"),
+  // e dentro da mesma etapa, quem está esperando há mais tempo vem primeiro
+  const pendingQueue = [...overdueLeads, ...todayLeads].sort((a, b) => {
+    const etapa = funnelWeight(b.status_id) - funnelWeight(a.status_id);
+    if (etapa !== 0) return etapa;
+    return String(a.proximo_followup || '').localeCompare(String(b.proximo_followup || ''));
+  });
 
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || pendingQueue[0] || leads[0];
 
@@ -252,8 +276,9 @@ export const HojeView: React.FC<HojeViewProps> = ({
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#09090b]">
       {/* Top Header */}
-      <header className="px-4 sm:px-8 py-4 sm:py-5 border-b border-[#27272a] bg-[#0d0d10] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
-        <div>
+      <header className="px-4 sm:px-8 py-3 sm:py-5 border-b border-[#27272a] bg-[#0d0d10] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
+        {/* No celular a barra do app já mostra "Hoje": aqui fica só o resumo em números */}
+        <div className="hidden lg:block">
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex flex-wrap items-center gap-2">
             <span>Hoje</span>
             <span className="text-xs font-normal text-zinc-300 bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50">
@@ -267,59 +292,61 @@ export const HojeView: React.FC<HojeViewProps> = ({
 
         {/* Quick KPI stats */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:flex lg:items-center">
-          <div className="bg-[#18181b] border border-[#27272a] rounded-xl px-3 sm:px-4 py-2 flex items-center gap-2 sm:gap-3">
-            <div>
-              <div className="text-[11px] text-zinc-400 font-medium">Follow-ups hoje</div>
-              <div className="text-base sm:text-lg font-bold text-zinc-100 font-mono flex flex-wrap items-center gap-1.5">
-                <span>{pendingQueue.length}</span>
-                {overdueLeads.length > 0 && (
-                  <span className="text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 px-1.5 py-0.5 rounded-full font-sans">
-                    {overdueLeads.length} atrasados
-                  </span>
-                )}
-              </div>
+          <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
+            <div className="text-[11px] text-zinc-400 font-medium truncate">Follow-ups</div>
+            <div className="text-base sm:text-lg font-semibold text-zinc-100 tabular-nums flex items-baseline gap-1.5">
+              <span>{pendingQueue.length}</span>
+              {overdueLeads.length > 0 && (
+                <span className="text-[11px] font-medium text-amber-400 truncate">
+                  {overdueLeads.length} atrasados
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="bg-[#18181b] border border-[#27272a] rounded-xl px-3 sm:px-4 py-2">
-            <div className="text-[11px] text-zinc-400 font-medium">Projetos no forno</div>
-            <div className="text-base sm:text-lg font-bold text-zinc-100 font-mono">
-              {projetosAtivos} <span className="text-xs font-sans font-normal text-zinc-400">{projetosAtivos === 1 ? 'ativo' : 'ativos'}</span>
+          <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
+            <div className="text-[11px] text-zinc-400 font-medium truncate">Projetos ativos</div>
+            <div className="text-base sm:text-lg font-semibold text-zinc-100 tabular-nums">
+              {projetosAtivos}
             </div>
           </div>
 
-          <div className="bg-[#18181b] border border-[#27272a] rounded-xl px-3 sm:px-4 py-2">
-            <div className="text-[11px] text-zinc-400 font-medium">A receber no mês</div>
-            <div className="text-sm sm:text-lg font-bold text-emerald-400 font-mono truncate">
-              R$ {totalAReceber.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+          <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
+            <div className="text-[11px] text-zinc-400 font-medium truncate">A receber no mês</div>
+            <div className="text-sm sm:text-lg font-semibold text-zinc-100 tabular-nums truncate">
+              R$ {totalAReceber.toLocaleString('pt-BR', { minimumFractionDigits: totalAReceber % 1 ? 2 : 0 })}
             </div>
           </div>
         </div>
       </header>
 
       {/* Mobile Switcher (<lg) */}
-      <div className="lg:hidden flex border-b border-[#27272a] bg-[#121215] px-4 py-2 gap-2 shrink-0">
+      <div role="tablist" className="lg:hidden flex border-b border-[#27272a] bg-[#0d0d10] px-2 shrink-0">
         <button
           type="button"
+          role="tab"
+          aria-selected={mobilePane === 'queue'}
           onClick={() => setMobilePane('queue')}
-          className={`flex-1 min-h-[38px] py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+          className={`shrink-0 min-h-[44px] px-3 text-xs font-semibold transition-colors cursor-pointer border-b-2 ${
             mobilePane === 'queue'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-[#18181b] text-zinc-300 border border-[#27272a]'
+              ? 'border-emerald-500 text-zinc-100'
+              : 'border-transparent text-zinc-400'
           }`}
         >
-          Fila Prioritária ({pendingQueue.length})
+          Fila · {pendingQueue.length}
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={mobilePane === 'detail'}
           onClick={() => setMobilePane('detail')}
-          className={`flex-1 min-h-[38px] py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer truncate ${
+          className={`min-w-0 flex-1 min-h-[44px] px-3 text-xs font-semibold text-left transition-colors cursor-pointer border-b-2 truncate ${
             mobilePane === 'detail'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-[#18181b] text-zinc-300 border border-[#27272a]'
+              ? 'border-emerald-500 text-zinc-100'
+              : 'border-transparent text-zinc-400'
           }`}
         >
-          {selectedLead ? `Lead: ${selectedLead.nome}` : 'Detalhes do Lead'}
+          {selectedLead ? selectedLead.nome : 'Detalhes do lead'}
         </button>
       </div>
 
@@ -331,33 +358,42 @@ export const HojeView: React.FC<HojeViewProps> = ({
             mobilePane === 'queue' ? 'flex flex-1 lg:flex-initial' : 'hidden lg:flex'
           }`}
         >
-          <div className="p-3 border-b border-[#27272a] flex items-center justify-between gap-2 text-xs text-zinc-300 font-medium bg-[#121215]">
-            <span>Fila de Ação Prioritária ({pendingQueue.length})</span>
+          <div className="px-3 py-2 border-b border-[#27272a] flex items-center justify-between gap-2 text-xs text-zinc-300 font-medium bg-[#121215]">
+            <span className="hidden lg:inline">Fila do dia · {pendingQueue.length}</span>
+            <span className="lg:hidden text-zinc-400">Por etapa do funil e tempo de espera</span>
             <button
               type="button"
+              role="switch"
+              aria-checked={autoAdvance}
               onClick={() => setAutoAdvance(prev => !prev)}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer border ${
-                autoAdvance
-                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                  : 'bg-[#18181b] text-zinc-400 border-[#27272a]'
-              }`}
-              title="Avançar automaticamente para o próximo lead da fila após disparar WhatsApp ou reagendar"
+              className="min-h-[32px] px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-2 transition-colors cursor-pointer text-zinc-300 hover:bg-[#18181b] focus-visible:ring-2 focus-visible:ring-emerald-500"
+              title="Depois de abrir o WhatsApp, registrar ou reagendar, ir direto para o próximo lead da fila"
             >
-              <Zap size={11} />
-              <span>Fila Rápida: {autoAdvance ? 'ON' : 'OFF'}</span>
+              <span>Avançar sozinho</span>
+              <span className={`relative inline-flex h-4 w-7 rounded-full transition-colors ${autoAdvance ? 'bg-emerald-600' : 'bg-zinc-700'}`}>
+                <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-transform ${autoAdvance ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
+              </span>
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-[#1f1f23] p-2 space-y-1.5">
+          <div className="flex-1 overflow-y-auto p-1.5">
+            {pendingQueue.length === 0 && (
+              <div className="px-4 py-10 text-center text-xs text-zinc-400">
+                <CheckCircle2 size={18} className="mx-auto mb-2 text-emerald-400" />
+                Nenhum follow-up para hoje. Fila em dia.
+              </div>
+            )}
             {pendingQueue.map((lead) => {
               const isSelected = selectedLead?.id === lead.id;
-              const isOverdue = lead.proximo_followup && lead.proximo_followup < todayStr;
+              const late = lateTone(daysLate(lead.proximo_followup, todayStr));
+              const status = DEFAULT_STATUSES.find(s => s.id === lead.status_id);
 
               return (
                 <div
                   key={lead.id}
                   role="button"
                   tabIndex={0}
+                  aria-current={isSelected ? 'true' : undefined}
                   onClick={() => handleSelectLeadCard(lead.id)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -365,51 +401,47 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       handleSelectLeadCard(lead.id);
                     }
                   }}
-                  className={`p-3.5 rounded-xl cursor-pointer transition-all border focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     isSelected
-                      ? 'bg-[#1c1c21] border-emerald-500/50 shadow-sm shadow-emerald-500/5'
-                      : 'bg-[#141418] border-[#222227] hover:border-zinc-700 hover:bg-[#18181d]'
+                      ? 'bg-[#1a1a1f] border-emerald-500/40'
+                      : 'border-transparent hover:bg-[#151519]'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-semibold text-sm text-zinc-100 leading-tight">
-                      {lead.nome}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-sm font-medium text-zinc-100" title={lead.nome}>
+                        {lead.nome}
+                      </span>
+                      <span className={`shrink-0 text-[11px] font-medium tabular-nums ${late.className}`}>
+                        {late.label}
+                      </span>
                     </div>
-                    {isOverdue ? (
-                      <span className="shrink-0 text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                        <AlertTriangle size={10} />
-                        Atrasado
-                      </span>
-                    ) : (
-                      <span className="shrink-0 text-[10px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/25 px-2 py-0.5 rounded-full">
-                        Hoje
-                      </span>
-                    )}
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400 min-w-0">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: status?.color || '#71717a' }}
+                        aria-hidden="true"
+                      />
+                      <span className="shrink-0 text-zinc-300">{status?.label || lead.status_id}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{lead.nicho}</span>
+                      {lead.ultimo_contato && (
+                        <span className="hidden sm:inline shrink-0 tabular-nums">· últ. {formatDateBR(lead.ultimo_contato).slice(0, 5)}</span>
+                      )}
+                    </div>
                   </div>
-
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium">
-                      {lead.nicho}
-                    </span>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-zinc-800/80 text-zinc-300">
-                      {lead.status_id.replace('_', ' ')}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-3 pt-2 border-t border-zinc-800/50">
-                    <span>Último: {formatDateBR(lead.ultimo_contato)}</span>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenWhatsApp(lead);
-                      }}
-                      className="min-h-[34px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 font-medium bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Send size={12} />
-                      WhatsApp
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenWhatsApp(lead);
+                    }}
+                    aria-label={`Abrir WhatsApp de ${lead.nome}`}
+                    title="Abrir no WhatsApp"
+                    className="shrink-0 h-11 w-11 lg:h-9 lg:w-9 flex items-center justify-center rounded-lg text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    <Send size={15} />
+                  </button>
                 </div>
               );
             })}
@@ -456,7 +488,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       <span className="text-xs px-2.5 py-1 rounded-md bg-zinc-800 text-zinc-200 font-medium">
                         {selectedLead.nicho}
                       </span>
-                      <span className="text-xs px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+                      <span className="text-xs px-2.5 py-1 rounded-md bg-zinc-800/60 text-zinc-300">
                         {selectedLead.presenca_digital}
                       </span>
                       <span className="text-xs px-2.5 py-1 rounded-md bg-zinc-800/60 text-zinc-300">
@@ -475,16 +507,14 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-[#222227]">
-                    <div className="text-xs text-zinc-400">Implantação proposta</div>
-                    <div className="text-lg font-bold text-emerald-400 font-mono">
-                      R$ {selectedLead.implantacao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  <div className="shrink-0 sm:text-right pt-2 sm:pt-0 border-t sm:border-t-0 border-[#222227]">
+                    <div className="text-[11px] text-zinc-400">Proposta</div>
+                    <div className="text-sm font-semibold text-zinc-100 tabular-nums whitespace-nowrap">
+                      R$ {selectedLead.implantacao.toLocaleString('pt-BR', { minimumFractionDigits: selectedLead.implantacao % 1 ? 2 : 0 })}
+                      {selectedLead.mensalidade > 0 && (
+                        <span className="text-zinc-400 font-normal"> + {selectedLead.mensalidade.toLocaleString('pt-BR', { minimumFractionDigits: selectedLead.mensalidade % 1 ? 2 : 0 })}/mês</span>
+                      )}
                     </div>
-                    {selectedLead.mensalidade > 0 && (
-                      <div className="text-xs text-zinc-400 font-mono">
-                        + R$ {selectedLead.mensalidade.toFixed(2)}/mês
-                      </div>
-                    )}
                   </div>
                 </div>
 
@@ -503,6 +533,11 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     <span className="text-zinc-200 font-medium truncate block">{selectedLead.site_atual || 'Não possui'}</span>
                   </div>
                 </div>
+
+                {/* Bot do WhatsApp nessa conversa */}
+                {selectedLead.whatsapp && (
+                  <BotNaConversa key={selectedLead.id} telefone={selectedLead.whatsapp} className="mt-4 pt-4 border-t border-[#222227]" />
+                )}
               </div>
 
                 {/* Action Box: Mensagem Pronta + Copiloto IA + Disparo */}
@@ -527,7 +562,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('primeiro_contato_duvida')}
                     title="Opção 2: Abordagem de Dúvida Natural (Catálogo de Serviços / Fotos / WhatsApp)"
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'primeiro_contato_duvida' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                     <span>1º Contato (Dúvida Serviços)</span>
@@ -538,7 +573,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('primeiro_contato_google')}
                     title="Opção 3: Abordagem Google Maps (Elogio a Avaliações & Oportunidade do Botão de Site Oficial)"
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-sky-300 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'primeiro_contato_google' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                     <span>1º Contato (Google Maps)</span>
@@ -548,7 +583,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     type="button"
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('envio_previa')}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'envio_previa' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                     <span>Site Demo</span>
@@ -558,7 +593,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     type="button"
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('followup_resgate')}
-                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'followup_resgate' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                     <span>Follow-up</span>
@@ -570,11 +605,11 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     onClick={() => setShowObjectionBox(prev => !prev)}
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                       showObjectionBox
-                        ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                        ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
                         : 'bg-[#18181b] hover:bg-[#222227] border-[#27272a] text-zinc-300'
                     }`}
                   >
-                    <Sparkles size={12} className="text-amber-400" />
+                    <Sparkles size={12} />
                     <span>Quebrar Objeção</span>
                   </button>
                 </div>
@@ -592,7 +627,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       type="button"
                       disabled={aiLoadingIntent === 'quebra_objecao'}
                       onClick={() => handleGenerateWhatsAppAI('quebra_objecao')}
-                      className="min-h-[34px] px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      className="min-h-[34px] px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {aiLoadingIntent === 'quebra_objecao' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
                       <span>Gerar Resposta</span>
@@ -857,6 +892,26 @@ export const HojeView: React.FC<HojeViewProps> = ({
                 </div>
 
                 <div className="space-y-3">
+                  {(selectedLead.ultima_mensagem || selectedLead.ultima_mensagem_voce) && (
+                    <div className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl text-xs text-zinc-300 space-y-2">
+                      {selectedLead.ultima_mensagem && (
+                        <div>
+                          <span className="text-[11px] font-semibold text-zinc-400 block mb-1">
+                            Última mensagem do contato{selectedLead.ultima_mensagem_em ? ` (${new Date(selectedLead.ultima_mensagem_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : ''}:
+                          </span>
+                          <span className="whitespace-pre-wrap">{selectedLead.ultima_mensagem}</span>
+                        </div>
+                      )}
+                      {selectedLead.ultima_mensagem_voce && (
+                        <div>
+                          <span className="text-[11px] font-semibold text-zinc-400 block mb-1">
+                            Sua última mensagem{selectedLead.ultima_mensagem_voce_em ? ` (${new Date(selectedLead.ultima_mensagem_voce_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : ''}:
+                          </span>
+                          <span className="whitespace-pre-wrap">{selectedLead.ultima_mensagem_voce}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {selectedLead.observacoes && (
                     <div className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl text-xs text-zinc-300">
                       <span className="text-[11px] font-semibold text-zinc-400 block mb-1">Observações Internas:</span>

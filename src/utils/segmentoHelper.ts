@@ -6,6 +6,28 @@ export interface DadosSegmento {
 }
 
 /**
+ * Normaliza qualquer texto de nicho para Title Case correto (sempre começando com maiúscula)
+ * Ex: "estética" -> "Estética", "oficina mecânica" -> "Oficina Mecânica"
+ */
+export function normalizarNicho(nicho?: string | null): string {
+  if (!nicho) return 'Geral';
+  const trimmed = nicho.trim();
+  if (!trimmed) return 'Geral';
+
+  const preposicoes = new Set(['de', 'da', 'do', 'das', 'dos', 'em', 'e', 'para', 'com', 'a', 'o']);
+  return trimmed
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && preposicoes.has(lower)) {
+        return lower;
+      }
+      return lower.charAt(0).toUpperCase() + lower.slice(1);
+    })
+    .join(' ');
+}
+
+/**
  * Mapeamento padronizado de Nicho/Segmento para Tipo de Negócio e Profissão
  * Atende perfeitamente à regra:
  * - Estética -> clínica / esteticista

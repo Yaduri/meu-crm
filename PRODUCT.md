@@ -30,16 +30,20 @@ Feito sob medida para quem vende sites a negócios locais via WhatsApp: status q
 
 ## Capabilities and Constraints
 
-- **Lead:** nome, nicho, WhatsApp, Instagram, perfil Google, site atual, presença digital (`Sem site`, `Só Instagram`, `Só Google Meu Negócio`, `Site desatualizado/lento`, `Site bom`), origem, status, último contato, próximo follow-up, implantação R$, mensalidade R$, msg a mandar, link da prévia, link da proposta, observações.
-- **Status agrupados:**
-  - *Ativos:* A abordar, Abordado (aguardando), Em conversa, Pediu valor, Prévia em produção, Prévia enviada, Proposta enviada, Negociação.
-  - *Pausado:* Retomar depois.
-  - *Encerrados:* Sem resposta na abordagem, Parou de responder, Sem resposta após prévia, Sem resposta após proposta, Recusou – preço, Recusou – já tem site/fornecedor, Recusou – sem interesse, Recusou – outro.
-  - *Ganho:* Fechado.
-- **Fluxo de Conversão:** Mover para `Fechado` abre o modal de Fechamento de Venda → cria o Projeto na esteira de **Projetos** (com checklist padrão e links de Figma/Homologação/Produção) e gera automaticamente as 2 parcelas 50/50 na aba **Financeiro**.
-- **Entrega e Recorrência:** Marcar projeto como `No ar / Entregue` transfere o cliente para a **Carteira** (gestão de pedidos de manutenção e upsell de nova venda) e gera a fatura mensal de hospedagem/suporte no **Financeiro** (com lembrete de cobrança via WhatsApp + chave Pix em 1 clique).
-- **Configurações e Backup:** Configuração de Chave Pix, WhatsApp comercial, valores padrão de implantação/mensalidade, central de arquivos na nuvem (`/api/upload` e `/api/files/:key`) e exportação/importação de backup completo (`.JSON` e `.CSV`).
-- **Infraestrutura 100% no Plano Gratuito Cloudflare:** Cloudflare Workers Static Assets + Hono API (`worker/index.ts`), banco SQLite distribuído Cloudflare D1 (`meu-crm-db`), armazenamento de arquivos na nuvem, Cloudflare Access e Cron Trigger diário.
+- **Capabilities and Constraints:**
+  - **Lead:** nome, nicho, WhatsApp, Instagram, perfil Google, site atual, presença digital (`Sem site`, `Só Instagram`, `Só Google Meu Negócio`, `Site desatualizado/lento`, `Site bom`), origem, status, último contato, próximo follow-up, implantação R$, mensalidade R$, msg a mandar, link da prévia, link da proposta, observações, dados CNPJ e sócios decisores identificados.
+  - **Mineração Automatizada & Quarentena:** Motor de mineração integrado via OpenBot / OpenCode / Puppeteer com busca no Google Maps, enriquecimento de CNPJ e sócios decisores via APIs públicas e ingestão direta no CRM em quarentena de **Triagem de Mineração** (`status_id = 'minerado'`), com aprovação para o pipeline oficial ou disparo para automação N8N.
+  - **Desduplicação Canônica:** Trava de desduplicação por telefone canônico (normalização de DDI 55, DDD e 9º dígito), prevenindo duplicações entre triagem e pipeline ativo.
+  - **Status agrupados:**
+    - *Ativos:* A abordar, Abordado (aguardando), Em conversa, Pediu valor, Prévia em produção, Prévia enviada, Proposta enviada, Negociação.
+    - *Quarentena:* Triagem Mineração (`minerado`).
+    - *Pausado:* Retomar depois.
+    - *Encerrados:* Sem resposta na abordagem, Parou de responder, Sem resposta após prévia, Sem resposta após proposta, Recusou – preço, Recusou – já tem site/fornecedor, Recusou – sem interesse, Recusou – outro.
+    - *Ganho:* Fechado.
+  - **Fluxo de Conversão:** Mover para `Fechado` abre o modal de Fechamento de Venda → cria o Projeto na esteira de **Projetos** (com checklist padrão e links de Figma/Homologação/Produção) e gera automaticamente as 2 parcelas 50/50 na aba **Financeiro**.
+  - **Entrega e Recorrência:** Marcar projeto como `No ar / Entregue` transfere o cliente para a **Carteira** (gestão de pedidos de manutenção e upsell de nova venda) e gera a fatura mensal de hospedagem/suporte no **Financeiro** (com lembrete de cobrança via WhatsApp + chave Pix em 1 clique).
+  - **Configurações e Backup:** Configuração de Chave Pix, WhatsApp comercial, valores padrão de implantação/mensalidade, central de arquivos na nuvem (`/api/upload` e `/api/files/:key`) e exportação/importação de backup completo (`.JSON` e `.CSV`).
+  - **Infraestrutura 100% no Plano Gratuito Cloudflare:** Cloudflare Workers Static Assets + Hono API (`worker/index.ts`), banco SQLite distribuído Cloudflare D1 (`meu-crm-db`), armazenamento de arquivos na nuvem, Cloudflare Access e Cron Trigger diário.
 
 ## Brand Commitments
 
@@ -48,7 +52,7 @@ Feito sob medida para quem vende sites a negócios locais via WhatsApp: status q
 
 ## Evidence on Hand
 
-- **Base real migrada e ativa:** 306 leads reais importados do sistema anterior em `src/data/initialLeads.json` e gravados na tabela `leads` do banco remoto Cloudflare D1 (`meu-crm-db`, ID `ba62e791-a637-41c2-883c-07078f80018a`), sem nenhum cliente fictício de teste.
+- **Base real ativa:** Mais de 1.000 leads reais gravados na tabela `leads` do banco remoto Cloudflare D1 (`meu-crm-db`, ID `ba62e791-a637-41c2-883c-07078f80018a`), com zero duplicidades e higienização contínua de telefones.
 
 ## Product Principles
 

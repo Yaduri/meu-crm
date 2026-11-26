@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { ClientLead } from '../../types/crm';
 import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { formatDateBR, formatDateShortBR, calcularDataFollowup } from '../../utils/dateFormat';
+import { normalizarNicho } from '../../utils/segmentoHelper';
 import { 
   Send, 
   Search, 
@@ -9,7 +10,6 @@ import {
   ChevronRight,
   Plus,
   Calendar,
-  AlertTriangle,
   Zap,
   Sun,
   X,
@@ -97,14 +97,14 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
     return Math.round((today.getTime() - target.getTime()) / (1000 * 60 * 60 * 24));
   };
 
-  const uniqueNichos = Array.from(new Set(leads.map(l => l.nicho).filter(Boolean))).sort();
+  const uniqueNichos = Array.from(new Set(leads.map(l => normalizarNicho(l.nicho)).filter(Boolean))).sort();
 
   // Filtragem
   const filteredLeads = leads.filter(lead => {
     const matchesSearch = lead.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           lead.nicho.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           (lead.whatsapp && lead.whatsapp.includes(searchTerm));
-    const matchesNicho = selectedNicho === 'todos' || lead.nicho === selectedNicho;
+    const matchesNicho = selectedNicho === 'todos' || normalizarNicho(lead.nicho) === selectedNicho;
     const matchesCanal = selectedCanal === 'todos' 
       ? true 
       : selectedCanal === 'n8n' 
@@ -129,8 +129,8 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#09090b]">
       {/* Kanban Filter Bar */}
       <div className="px-4 sm:px-6 py-3 border-b border-[#27272a] bg-[#121215] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5 flex-1 max-w-md">
-          <div className="relative w-full">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0 max-w-3xl">
+          <div className="relative flex-1 min-w-[220px]">
             <Search size={14} className="absolute left-3 top-2.5 text-zinc-400" />
             <input
               type="text"
@@ -145,7 +145,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
             aria-label="Filtrar por nicho"
             value={selectedNicho}
             onChange={(e) => setSelectedNicho(e.target.value)}
-            className="min-h-[34px] bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+            className="min-h-[34px] shrink-0 bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
           >
             <option value="todos">Todos os nichos</option>
             {uniqueNichos.map(nicho => (
@@ -157,7 +157,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
             aria-label="Filtrar por automação ou manual"
             value={selectedCanal}
             onChange={(e) => setSelectedCanal(e.target.value as any)}
-            className="min-h-[34px] bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
+            className="min-h-[34px] shrink-0 bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
           >
             <option value="todos">Todos os canais</option>
             <option value="n8n">🤖 Automação N8N</option>
@@ -168,7 +168,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
         <button
           type="button"
           onClick={() => setShowClosed(!showClosed)}
-          className="min-h-[34px] text-xs text-zinc-300 hover:text-zinc-100 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181b] border border-[#27272a] transition-colors cursor-pointer self-start sm:self-auto"
+          className="min-h-[34px] shrink-0 whitespace-nowrap text-xs text-zinc-300 hover:text-zinc-100 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181b] border border-[#27272a] hover:border-zinc-700 transition-colors cursor-pointer self-start sm:self-auto"
         >
           {showClosed ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
           <span>{showClosed ? 'Ocultar Encerrados e Pausados' : 'Ver Encerrados e Pausados'}</span>
@@ -183,20 +183,21 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
             const limit = columnLimits[status.id] || INITIAL_COLUMN_CAP;
             const visibleLeads = columnLeads.slice(0, limit);
             const remaining = columnLeads.length - visibleLeads.length;
+            const isEmpty = columnLeads.length === 0;
 
             return (
               <div
                 key={status.id}
-                className="w-72 shrink-0 bg-[#121215] border border-[#27272a] rounded-2xl flex flex-col max-h-full overflow-hidden"
+                className={`${isEmpty ? 'w-[180px]' : 'w-72'} shrink-0 bg-[#121215] border border-[#27272a] rounded-2xl flex flex-col max-h-full overflow-hidden transition-[width] duration-200`}
               >
                 {/* Column Header */}
-                <div className="p-3.5 border-b border-[#222226] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span 
-                      className="w-2.5 h-2.5 rounded-full" 
+                <div className="p-3.5 border-b border-[#222226] flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: status.color }}
                     />
-                    <h3 className="text-xs font-semibold text-zinc-200">{status.label}</h3>
+                    <h3 className="text-xs font-semibold text-zinc-200 truncate" title={status.label}>{status.label}</h3>
                     <span className="text-[10px] font-bold font-mono bg-[#1f1f24] text-zinc-300 px-1.5 py-0.5 rounded-full">
                       {columnLeads.length}
                     </span>
@@ -205,7 +206,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                     type="button"
                     onClick={() => onNewLeadWithStatus(status.id)}
                     aria-label={`Adicionar lead em ${status.label}`}
-                    className="min-h-[30px] min-w-[30px] flex items-center justify-center text-zinc-400 hover:text-zinc-200 p-1 rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="min-h-[30px] min-w-[30px] shrink-0 flex items-center justify-center text-zinc-400 hover:text-zinc-200 p-1 rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
                     title="Adicionar lead nesta etapa"
                   >
                     <Plus size={14} />
@@ -218,10 +219,15 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                     <div
                       ref={provided.innerRef}
                       {...provided.droppableProps}
-                      className={`flex-1 p-2.5 overflow-y-auto space-y-2.5 transition-colors ${
+                      className={`flex-1 min-h-[120px] p-2.5 overflow-y-auto space-y-2.5 transition-colors ${
                         snapshot.isDraggingOver ? 'bg-emerald-500/5' : ''
                       }`}
                     >
+                      {isEmpty && !snapshot.isDraggingOver && (
+                        <div className="h-24 rounded-xl border border-dashed border-zinc-800 flex items-center justify-center text-[11px] text-zinc-500 select-none">
+                          Arraste aqui
+                        </div>
+                      )}
                       {visibleLeads.map((lead, index) => {
                         const isActiveLead = isLeadActiveForFollowup(lead);
                         const followupStr = lead.proximo_followup;
@@ -229,6 +235,8 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                         const isToday = Boolean(followupStr && followupStr === todayStr);
                         const daysDiff = followupStr ? getDaysDiffFromToday(followupStr) : 0;
                         const isPopoverOpen = openFollowupLeadId === lead.id;
+                        // Atraso graduado: até 3 dias neutro, 4–14 âmbar, 15+ rose.
+                        const overdueTone = daysDiff >= 15 ? 'rose' : daysDiff >= 4 ? 'amber' : 'zinc';
 
                         return (
                           <Draggable key={lead.id} draggableId={lead.id} index={index}>
@@ -275,10 +283,10 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
 
                                 <div className="flex items-center justify-between mt-2">
                                   <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium">
-                                    {lead.nicho}
+                                    {normalizarNicho(lead.nicho)}
                                   </span>
                                   <span className="text-[11px] font-mono text-emerald-400 font-medium">
-                                    R$ {lead.implantacao.toLocaleString('pt-BR')}
+                                    R$ {(lead.implantacao ?? 0).toLocaleString('pt-BR')}
                                   </span>
                                 </div>
 
@@ -290,13 +298,17 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                     type="button"
                                     onClick={() => handleOpenFollowupPopover(lead)}
                                     title="Clique para agendar ou alterar o próximo contato"
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold transition-all cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-all cursor-pointer ${
                                       !followupStr
                                         ? 'bg-[#121216] hover:bg-[#222227] border border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-200'
                                         : isOverdue
-                                        ? 'bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 text-rose-400'
+                                        ? overdueTone === 'rose'
+                                          ? 'bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-rose-400'
+                                          : overdueTone === 'amber'
+                                          ? 'bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-amber-400'
+                                          : 'bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300'
                                         : isToday
-                                        ? 'bg-amber-950/60 hover:bg-amber-900/50 border border-amber-500/40 text-amber-300'
+                                        ? 'bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/30 text-sky-300'
                                         : 'bg-sky-950/50 hover:bg-sky-900/50 border border-sky-500/30 text-sky-300'
                                     }`}
                                   >
@@ -307,18 +319,13 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                       </>
                                     ) : (
                                       <>
-                                        {isOverdue ? (
-                                          <AlertTriangle size={10} className="text-rose-400 shrink-0" />
-                                        ) : isToday ? (
-                                          <Zap size={10} className="text-amber-400 shrink-0" />
-                                        ) : (
-                                          <Calendar size={10} className="shrink-0" />
-                                        )}
-                                        <span>{formatDateBR(followupStr)}</span>
-                                        {isOverdue && daysDiff > 0 && (
-                                          <span className="ml-0.5 px-1 rounded-full bg-rose-500/20 text-rose-300 text-[9px] font-bold">
-                                            {daysDiff}d
+                                        <Calendar size={10} className="shrink-0 opacity-70" />
+                                        {isOverdue && daysDiff > 0 ? (
+                                          <span className="tabular-nums" title={`Follow-up previsto para ${formatDateBR(followupStr)}`}>
+                                            há {daysDiff} {daysDiff === 1 ? 'dia' : 'dias'}
                                           </span>
+                                        ) : (
+                                          <span>{formatDateBR(followupStr)}</span>
                                         )}
                                       </>
                                     )}
@@ -462,18 +469,19 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
           {/* Colunas Opcionais de Encerrados/Pausados */}
           {showClosed && closedStatuses.map((status) => {
             const columnLeads = filteredLeads.filter(l => l.status_id === status.id);
+            const isEmpty = columnLeads.length === 0;
             return (
               <div
                 key={status.id}
-                className="w-72 shrink-0 bg-[#0f0f13] border border-zinc-800/60 rounded-2xl flex flex-col max-h-full overflow-hidden opacity-85"
+                className={`${isEmpty ? 'w-[180px]' : 'w-72'} shrink-0 bg-[#0f0f13] border border-zinc-800/60 rounded-2xl flex flex-col max-h-full overflow-hidden opacity-85 transition-[width] duration-200`}
               >
                 <div className="p-3.5 border-b border-zinc-800/80 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span 
-                      className="w-2.5 h-2.5 rounded-full" 
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: status.color }}
                     />
-                    <h3 className="text-xs font-semibold text-zinc-300">{status.label}</h3>
+                    <h3 className="text-xs font-semibold text-zinc-300 truncate" title={status.label}>{status.label}</h3>
                     <span className="text-[10px] font-bold font-mono bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded-full">
                       {columnLeads.length}
                     </span>
@@ -481,12 +489,19 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                 </div>
 
                 <Droppable droppableId={status.id}>
-                  {(provided) => (
+                  {(provided, snapshot) => (
                     <div
                       ref={provided.innerRef}
                       {...provided.droppableProps}
-                      className="flex-1 p-2.5 overflow-y-auto space-y-2"
+                      className={`flex-1 min-h-[120px] p-2.5 overflow-y-auto space-y-2 transition-colors ${
+                        snapshot.isDraggingOver ? 'bg-emerald-500/5' : ''
+                      }`}
                     >
+                      {isEmpty && !snapshot.isDraggingOver && (
+                        <div className="h-24 rounded-xl border border-dashed border-zinc-800 flex items-center justify-center text-[11px] text-zinc-500 select-none">
+                          Arraste aqui
+                        </div>
+                      )}
                       {columnLeads.map((lead, index) => (
                         <Draggable key={lead.id} draggableId={lead.id} index={index}>
                           {(providedDrag) => (

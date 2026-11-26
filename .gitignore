@@ -32,3 +32,8 @@ auth_info/
 *.njsproj
 *.sln
 *.sw?
+
+# Chaves de API locais e dados de leads (não versionar)
+opencode.json
+scratch_leads_input.csv
+scripts/minerador/output/
