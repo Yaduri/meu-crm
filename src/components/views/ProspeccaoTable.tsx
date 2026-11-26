@@ -6,7 +6,6 @@ import { RevisarEnvioN8nModal, type LeadParaRevisaoN8n } from '../modals/Revisar
 import { inferirDadosSegmento, inferirDecisor, formatarTelefoneParaN8n, extrairCidadeLead, normalizarNicho } from '../../utils/segmentoHelper';
 import {
   Send,
-  Search,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -97,10 +96,8 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
   onBatchUpdateLeads,
   onBulkDeleteLeads,
 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('todos');
   const [selectedNicho, setSelectedNicho] = useState<string>('todos');
-  const [selectedPresenca, setSelectedPresenca] = useState<string>('todos');
   const [selectedCanal, setSelectedCanal] = useState<'todos' | 'n8n' | 'manual'>('todos');
   const [sortField, setSortField] = useState<SortField>('nome');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
@@ -202,19 +199,15 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
 
   const filteredLeads = leads
     .filter(l => {
-      const matchSearch =
-        l.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        l.nicho.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (l.whatsapp && l.whatsapp.includes(searchTerm));
       const matchStatus = selectedStatus === 'todos' || l.status_id === selectedStatus;
       const matchNicho = selectedNicho === 'todos' || normalizarNicho(l.nicho) === selectedNicho;
-      const matchPresenca = selectedPresenca === 'todos' || (l.presenca_digital || 'Sem site') === selectedPresenca;
       const matchCanal = selectedCanal === 'todos'
         ? true
         : selectedCanal === 'n8n'
           ? Boolean(l.enviado_n8n)
           : !l.enviado_n8n;
-      return matchSearch && matchStatus && matchNicho && matchPresenca && matchCanal;
+      // Busca e presença ficam nos filtros do topo da Prospecção (já chegam filtrados aqui)
+      return matchStatus && matchNicho && matchCanal;
     })
     .sort((a, b) => {
       const multiplier = sortOrder === 'asc' ? 1 : -1;
@@ -530,20 +523,6 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
       {/* Table Filters */}
       <div className="px-4 sm:px-6 py-3 border-b border-[#27272a] bg-[#121215] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-1 max-w-2xl">
-          <div className="relative w-full sm:flex-1">
-            <Search size={14} className="absolute left-3 top-2.5 text-zinc-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setVisibleCount(PAGE_STEP);
-              }}
-              placeholder="Filtrar na tabela..."
-              className="w-full bg-[#18181b] border border-[#27272a] rounded-lg pl-9 pr-3 py-1.5 text-xs text-zinc-200 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500"
-            />
-          </div>
-
           <select
             aria-label="Filtrar por status"
             value={selectedStatus}
@@ -572,23 +551,6 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
             {uniqueNichos.map(nicho => (
               <option key={nicho} value={nicho}>{nicho}</option>
             ))}
-          </select>
-
-          <select
-            aria-label="Filtrar por presença digital"
-            value={selectedPresenca}
-            onChange={(e) => {
-              setSelectedPresenca(e.target.value);
-              setVisibleCount(PAGE_STEP);
-            }}
-            className="min-h-[34px] bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
-          >
-            <option value="todos">Todas as presenças</option>
-            <option value="Sem site">Sem site</option>
-            <option value="Site desatualizado/lento">Site desatualizado/lento</option>
-            <option value="Só Instagram">Só Instagram</option>
-            <option value="Só Google Meu Negócio">Só Google Meu Negócio</option>
-            <option value="Site bom">Site bom</option>
           </select>
 
           <select
