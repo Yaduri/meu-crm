@@ -86,12 +86,11 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
 
   // Filtragem dos leads em tempo real
   const filteredLeads = leads.filter(l => {
+    // Triagem mostra só quem está em quarentena; os outros filtros do pipeline escondem esses leads.
+    // A busca e a presença (abaixo) valem nos dois casos
     if (filterPill === 'triagem') {
-      return emTriagem(l);
-    }
-
-    // Para todos os outros filtros do pipeline, oculta leads que ainda estão em quarentena de triagem
-    if (emTriagem(l)) {
+      if (!emTriagem(l)) return false;
+    } else if (emTriagem(l)) {
       return false;
     }
 
