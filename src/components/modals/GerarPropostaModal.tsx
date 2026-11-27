@@ -27,9 +27,9 @@ interface GerarPropostaModalProps {
 const DEFAULT_ITENS: ProposalItem[] = [
   { id: '1', titulo: 'Design Visual Exclusivo', descricao: 'Layout moderno sob medida criado exclusivamente para a identidade da sua marca.', incluso: true },
   { id: '2', titulo: 'Copywriting Persuasivo', descricao: 'Textos orientados a conversão e estruturados para quebrar objeções do cliente.', incluso: true },
-  { id: '3', titulo: 'Desenvolvimento Responsivo Ultra Rápido', descricao: 'Código limpo, seguro e com carregamento instantâneo em smartphones e PCs.', incluso: true },
+  { id: '3', titulo: 'Desenvolvimento Responsivo Ultra Rápido', descricao: 'Código limpo e seguro, adaptado para celular e computador.', incluso: true },
   { id: '4', titulo: 'Botão Flutuante de WhatsApp Direto', descricao: 'Chamadas para ação integradas com mensagem de contato pré-formatada.', incluso: true },
-  { id: '5', titulo: 'Otimização Técnica de SEO e Velocidade', descricao: 'Pontuação 90+ no Google PageSpeed para melhor posicionamento orgânico.', incluso: true },
+  { id: '5', titulo: 'Otimização Técnica de SEO e Velocidade', descricao: 'Imagens otimizadas e código leve para carregar rápido no celular.', incluso: true },
   { id: '6', titulo: 'Instalação de Pixel Meta & Google Analytics', descricao: 'Tags configuradas para mensurar cliques e conversões de anúncios futuros.', incluso: true }
 ];
 
@@ -243,18 +243,10 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
       <div className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#27272a] flex items-center justify-between bg-[#16161a]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Sparkles size={16} />
-            </div>
-            <div>
-              <h2 id="proposta-modal-title" className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <span>Personalizar Proposta Comercial</span>
-                <span className="text-[11px] font-normal text-zinc-400 font-mono">({lead.nome})</span>
-              </h2>
-              <p className="text-xs text-zinc-400">Edite textos, valores, itens de entrega e benefícios antes de enviar</p>
-            </div>
-          </div>
+          <h2 id="proposta-modal-title" className="text-base font-bold text-zinc-100 flex items-center gap-2">
+            <span>Proposta</span>
+            <span className="text-[11px] font-normal text-zinc-400 font-mono">({lead.nome})</span>
+          </h2>
 
           <button
             type="button"
@@ -268,12 +260,9 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
         {/* AI Generator Bar */}
         <div className="px-5 py-2.5 bg-[#141418] border-b border-[#27272a] flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 text-zinc-300">
-            <Sparkles size={14} className="text-emerald-400 shrink-0" />
-            <span className="text-[11px] text-zinc-300">
-              Quer sugestões sob medida para <strong>{lead.nicho}</strong>?
-            </span>
-          </div>
+          <span className="text-[11px] text-zinc-300">
+            Sugestões para <strong>{lead.nicho}</strong>
+          </span>
           <button
             type="button"
             disabled={aiLoading}
@@ -281,7 +270,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             className="min-h-[30px] px-3 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-medium text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
           >
             {aiLoading ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-            <span>{aiSuccess ? 'Sugerido com IA ✓' : 'Sugerir com IA'}</span>
+            <span>{aiSuccess ? 'Sugerido' : 'Sugerir com IA'}</span>
           </button>
         </div>
 
@@ -297,7 +286,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             }`}
           >
             <FileText size={13} />
-            <span>Geral & Valores</span>
+            <span>Geral e valores</span>
           </button>
 
           <button
@@ -310,7 +299,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             }`}
           >
             <Layers size={13} />
-            <span>Entregáveis / Escopo</span>
+            <span>Entregáveis</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300 font-mono">
               {itens.length}
             </span>
@@ -326,7 +315,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             }`}
           >
             <Server size={13} />
-            <span>Mensalidade & Benefícios</span>
+            <span>Mensalidade</span>
             <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zinc-800 text-zinc-300 font-mono">
               {beneficios.length}
             </span>
@@ -339,7 +328,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
           {activeTab === 'geral' && (
             <div className="space-y-4">
               <div>
-                <label className="block font-medium text-zinc-300 mb-1">Título Principal da Proposta</label>
+                <label className="block font-medium text-zinc-300 mb-1">Título da proposta</label>
                 <input
                   type="text"
                   value={titulo}
@@ -351,7 +340,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
               <div>
                 <label className="block font-medium text-zinc-300 mb-1">
-                  Texto de Apresentação / Contexto
+                  Apresentação
                 </label>
                 <textarea
                   rows={3}
@@ -364,7 +353,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-zinc-300 mb-1">Valor de Implantação (R$)</label>
+                  <label className="block font-medium text-zinc-300 mb-1">Implantação (R$)</label>
                   <div className="relative">
                     <DollarSign size={14} className="absolute left-3 top-2.5 text-zinc-400" />
                     <input
@@ -377,7 +366,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-zinc-300 mb-1">Mensalidade Hospedagem (R$)</label>
+                  <label className="block font-medium text-zinc-300 mb-1">Mensalidade de hospedagem (R$)</label>
                   <div className="relative">
                     <DollarSign size={14} className="absolute left-3 top-2.5 text-zinc-400" />
                     <input
@@ -392,7 +381,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-zinc-300 mb-1">Prazo de Entrega (Dias Úteis)</label>
+                  <label className="block font-medium text-zinc-300 mb-1">Prazo de entrega (dias úteis)</label>
                   <input
                     type="number"
                     value={prazoDias}
@@ -402,7 +391,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-medium text-zinc-300 mb-1">Condição de Pagamento</label>
+                  <label className="block font-medium text-zinc-300 mb-1">Condição de pagamento</label>
                   <input
                     type="text"
                     value={formaPagamento}
@@ -420,7 +409,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between pb-1">
                 <span className="text-[11px] text-zinc-400">
-                  Edite, adicione ou remova os tópicos do escopo que o cliente verá na proposta.
+                  {itens.length} entregáveis
                 </span>
                 <button
                   type="button"
@@ -428,7 +417,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                   className="min-h-[30px] px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-medium text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Plus size={12} />
-                  <span>Novo Entregável</span>
+                  <span>Novo entregável</span>
                 </button>
               </div>
 
@@ -474,7 +463,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
                 {itens.length === 0 && (
                   <div className="text-center py-6 text-zinc-400 border border-dashed border-zinc-800 rounded-xl">
-                    Nenhum entregável cadastrado. Clique no botão acima para adicionar.
+                    Nenhum entregável.
                   </div>
                 )}
               </div>
@@ -486,7 +475,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between pb-1">
                 <span className="text-[11px] text-zinc-400">
-                  Benefícios exibidos no card da mensalidade de R$ {mensalidade.toFixed(2)}/mês:
+                  Benefícios da mensalidade de R$ {mensalidade.toFixed(2)}/mês
                 </span>
                 <button
                   type="button"
@@ -494,7 +483,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                   className="min-h-[30px] px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-medium text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Plus size={12} />
-                  <span>Novo Benefício</span>
+                  <span>Novo benefício</span>
                 </button>
               </div>
 
@@ -543,7 +532,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                 onClick={handleOpenPreview}
                 aria-label="Abrir prévia da proposta em nova aba"
                 className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg transition-colors cursor-pointer"
-                title="Abrir Prévia em Nova Aba"
+                title="Abrir prévia em nova aba"
               >
                 <ExternalLink size={13} />
               </button>
@@ -563,7 +552,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
               onClick={handleSaveOnly}
               className="min-h-[38px] px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
             >
-              Salvar Alterações
+              Salvar alterações
             </button>
 
             <button
@@ -572,7 +561,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
               className="min-h-[38px] px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
             >
               <Send size={13} />
-              <span>Salvar & Enviar Zap</span>
+              <span>Salvar e enviar no WhatsApp</span>
             </button>
           </div>
         </div>

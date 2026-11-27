@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { ClientLead, TipoProjeto } from '../../types/crm';
 import { CHECKLIST_PADRAO_LP } from '../../types/crm';
-import { CheckCircle, X, Sparkles } from 'lucide-react';
+import { CheckCircle, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface FechamentoVendaModalProps {
@@ -83,17 +83,11 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
     >
       <div className="bg-[#121215] border border-emerald-500/40 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Header Comemorativo */}
-        <div className="px-5 sm:px-6 py-5 border-b border-[#27272a] bg-gradient-to-r from-emerald-950/40 to-[#141418] flex items-center justify-between">
+        <div className="px-5 sm:px-6 py-5 border-b border-[#27272a] bg-[#141418] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-              <Sparkles size={20} />
-            </div>
             <div>
               <h2 id="fechamento-modal-title" className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <span>Venda Fechada!</span>
-                <span className="text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                  Novo Projeto
-                </span>
+                <span>Venda fechada</span>
               </h2>
               <p className="text-xs text-zinc-400 mt-0.5">
                 {lead.nome} ({lead.nicho})
@@ -113,24 +107,24 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
           <div>
-            <label className="block text-zinc-300 font-medium mb-1.5">Tipo de Escopo / Projeto</label>
+            <label className="block text-zinc-300 font-medium mb-1.5">Tipo de projeto</label>
             <select
               value={tipo}
               onChange={(e) => setTipo(e.target.value as TipoProjeto)}
               className="w-full bg-[#18181b] border border-[#27272a] rounded-xl px-3 py-2 text-zinc-100 focus:outline-hidden focus:border-emerald-500 font-medium"
             >
-              <option value="Landing Page">Landing Page de Alta Conversão</option>
-              <option value="Site Institucional">Site Institucional Multi-páginas</option>
-              <option value="Sistema Web">Sistema Web Sob Medida</option>
-              <option value="Loja Virtual / Catálogo">Loja Virtual / Catálogo de Produtos</option>
-              <option value="Página de Vendas">Página de Vendas / VSL</option>
-              <option value="Outro">Outro Escopo</option>
+              <option value="Landing Page">Landing page</option>
+              <option value="Site Institucional">Site institucional</option>
+              <option value="Sistema Web">Sistema web</option>
+              <option value="Loja Virtual / Catálogo">Loja virtual / catálogo</option>
+              <option value="Página de Vendas">Página de vendas / VSL</option>
+              <option value="Outro">Outro</option>
             </select>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Valor de Implantação (R$)</label>
+              <label className="block text-zinc-300 font-medium mb-1">Implantação (R$)</label>
               <input
                 type="number"
                 step="50"
@@ -142,7 +136,7 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Mensalidade / MRR (R$)</label>
+              <label className="block text-zinc-300 font-medium mb-1">Mensalidade (R$)</label>
               <input
                 type="number"
                 step="10"
@@ -155,7 +149,7 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Início do Projeto</label>
+              <label className="block text-zinc-300 font-medium mb-1">Início</label>
               <input
                 type="date"
                 required
@@ -166,7 +160,7 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Prazo Prometido de Entrega</label>
+              <label className="block text-zinc-300 font-medium mb-1">Prazo de entrega</label>
               <input
                 type="date"
                 required
@@ -178,7 +172,7 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
           </div>
 
           <div className="p-3 bg-zinc-900/60 border border-zinc-800 rounded-xl text-zinc-400 text-[11px] leading-relaxed">
-            💡 Ao confirmar, o cliente sairá da lista ativa de prospecção e será transferido automaticamente para a esteira de <strong>Projetos</strong>, já com o checklist de produção preparado!
+            O cliente sai da prospecção e entra em <strong>Projetos</strong> com o checklist pronto.
           </div>
 
           <div className="pt-3 border-t border-[#27272a] flex items-center justify-end gap-3">
@@ -191,10 +185,10 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
             </button>
             <button
               type="submit"
-              className="min-h-[38px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-all cursor-pointer shadow-lg shadow-emerald-600/30 flex items-center gap-2"
+              className="min-h-[38px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors cursor-pointer flex items-center gap-2"
             >
               <CheckCircle size={15} />
-              <span>Confirmar e Iniciar Projeto</span>
+              <span>Confirmar e iniciar projeto</span>
             </button>
           </div>
         </form>

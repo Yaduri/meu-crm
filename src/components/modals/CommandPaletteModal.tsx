@@ -7,8 +7,7 @@ import {
   Plus, 
   Calendar, 
   DollarSign, 
-  Wallet,
-  ArrowRight
+  Wallet
 } from 'lucide-react';
 
 interface CommandPaletteModalProps {
@@ -62,11 +61,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     : projects.slice(0, 2);
 
   const navigationActions = [
-    { id: 'hoje', label: 'Ir para Fila de Hoje', icon: Calendar },
-    { id: 'prospeccao', label: 'Ir para Funil de Prospecção', icon: User },
-    { id: 'projetos', label: 'Ir para Esteira de Projetos', icon: FolderKanban },
-    { id: 'financeiro', label: 'Ir para Painel Financeiro & MRR', icon: DollarSign },
-    { id: 'carteira', label: 'Ir para Carteira de Clientes Ativos', icon: Wallet },
+    { id: 'hoje', label: 'Hoje', icon: Calendar },
+    { id: 'prospeccao', label: 'Prospecção', icon: User },
+    { id: 'projetos', label: 'Projetos', icon: FolderKanban },
+    { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
+    { id: 'carteira', label: 'Carteira', icon: Wallet },
   ].filter(a => !cleanQuery || a.label.toLowerCase().includes(cleanQuery));
 
   return (
@@ -112,13 +111,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                 onClose();
                 onNewLead();
               }}
-              className="w-full min-h-[40px] p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-semibold flex items-center justify-between transition-colors cursor-pointer"
+              className="w-full min-h-[40px] p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <div className="flex items-center gap-2">
-                <Plus size={15} />
-                <span>Cadastrar Novo Lead (N)</span>
-              </div>
-              <ArrowRight size={13} />
+              <Plus size={15} />
+              <span>Cadastrar novo lead (N)</span>
             </button>
           </div>
 
@@ -126,7 +122,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {filteredLeads.length > 0 && (
             <div>
               <div className="px-3 py-1 text-[11px] font-semibold text-zinc-400">
-                Leads & Contatos
+                Leads
               </div>
               <div className="space-y-1 mt-1">
                 {filteredLeads.map((lead) => (
@@ -168,7 +164,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {filteredProjects.length > 0 && (
             <div>
               <div className="px-3 py-1 text-[11px] font-semibold text-zinc-400">
-                Projetos em Andamento
+                Projetos
               </div>
               <div className="space-y-1 mt-1">
                 {filteredProjects.map((project) => (
@@ -204,7 +200,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           {navigationActions.length > 0 && (
             <div>
               <div className="px-3 py-1 text-[11px] font-semibold text-zinc-400">
-                Telas & Navegação
+                Telas
               </div>
               <div className="space-y-1 mt-1">
                 {navigationActions.map((action) => {
@@ -217,32 +213,16 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         onClose();
                         onNavigateView(action.id);
                       }}
-                      className="w-full text-left p-2.5 rounded-xl hover:bg-[#18181b] flex items-center justify-between cursor-pointer transition-colors group text-zinc-300"
+                      className="w-full text-left p-2.5 rounded-xl hover:bg-[#18181b] flex items-center gap-2.5 cursor-pointer transition-colors group text-zinc-300"
                     >
-                      <div className="flex items-center gap-2.5">
-                        <Icon size={14} className="text-zinc-400 group-hover:text-emerald-400 transition-colors" />
-                        <span>{action.label}</span>
-                      </div>
-                      <ArrowRight size={13} className="text-zinc-400 group-hover:text-zinc-200" />
+                      <Icon size={14} className="text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                      <span>{action.label}</span>
                     </button>
                   );
                 })}
               </div>
             </div>
           )}
-        </div>
-
-        {/* Footer Shortcut Helper */}
-        <div className="p-3 bg-[#0d0d10] border-t border-[#27272a] text-[11px] text-zinc-400 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span>Dica: Pressione</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono text-[10px]">Ctrl+K</kbd>
-            <span>para pesquisar</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <kbd className="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono text-[10px]">N</kbd>
-            <span>Novo Lead</span>
-          </div>
         </div>
       </div>
     </div>

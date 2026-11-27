@@ -5,11 +5,9 @@ import {
   Clock, 
   Send, 
   ShieldCheck, 
-  Sparkles, 
   Zap, 
   Server, 
   Layers,
-  ArrowRight,
   Printer
 } from 'lucide-react';
 
@@ -95,7 +93,7 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
           </div>
           <div>
             <div className="text-xs font-bold text-zinc-100 leading-none">Yago Duarte</div>
-            <div className="text-[10px] text-zinc-400 mt-0.5">Desenvolvimento Web & Design Estratégico</div>
+            <div className="text-[10px] text-zinc-400 mt-0.5">Sites e Sistemas Web</div>
           </div>
         </div>
 
@@ -104,19 +102,19 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
             type="button"
             onClick={handlePrintProposal}
             className="min-h-[36px] bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-zinc-200 font-medium text-xs px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Salvar como PDF ou Imprimir Proposta"
+            title="Salvar como PDF ou imprimir"
           >
             <Printer size={13} />
-            <span className="hidden sm:inline">Baixar PDF / Imprimir</span>
+            <span className="hidden sm:inline">Baixar PDF / imprimir</span>
           </button>
 
           <button
             type="button"
             onClick={handleAceitarProposta}
-            className="min-h-[36px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition-all shadow-md shadow-emerald-500/10 flex items-center gap-2 cursor-pointer"
+            className="min-h-[36px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition-colors flex items-center gap-2 cursor-pointer"
           >
             <Send size={13} />
-            <span>Aceitar Proposta</span>
+            <span>Aceitar proposta</span>
           </button>
         </div>
       </div>
@@ -125,18 +123,12 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
       <main className="max-w-4xl w-full mx-auto px-6 py-10 space-y-10 flex-1 print:max-w-none print:w-full print:px-8 print:py-6 print:space-y-6">
         {/* Header Hero */}
         <div className="text-center space-y-3 pt-4 pb-2 print-avoid-break">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-            <Sparkles size={13} />
-            <span>Proposta Comercial Exclusiva</span>
-          </div>
-
-          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-zinc-100">
-            {proposal.titulo_proposta || `Projeto de Landing Page Profissional`}
+          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-zinc-100">
+            {proposal.titulo_proposta || `Projeto de landing page`}
           </h1>
 
           <p className="text-zinc-400 text-sm max-w-xl mx-auto leading-relaxed">
-            Preparada exclusivamente para <span className="text-zinc-200 font-semibold">{proposal.cliente_nome}</span> ({proposal.nicho}).
-            Um site moderno, ultra rápido e planejado para converter visitantes em agendamentos no seu WhatsApp.
+            Para <span className="text-zinc-200 font-semibold">{proposal.cliente_nome}</span> ({proposal.nicho}).
           </p>
         </div>
 
@@ -181,25 +173,25 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
         <section className="bg-[#121215] border border-[#27272a] rounded-2xl p-6 print-avoid-break">
           <div className="flex items-center gap-2 text-zinc-200 font-bold text-base mb-4">
             <Clock size={18} className="text-emerald-400" />
-            <h2>Cronograma e Metodologia de Trabalho</h2>
+            <h2>Cronograma</h2>
           </div>
 
           <div className="grid md:grid-cols-3 gap-4 text-xs">
             <div className="p-3.5 bg-[#18181b] rounded-xl border border-zinc-800/80">
               <div className="font-mono text-emerald-400 font-bold mb-1">Passo 01</div>
-              <div className="font-semibold text-zinc-200 text-sm">Briefing & Estratégia</div>
+              <div className="font-semibold text-zinc-200 text-sm">Briefing e estratégia</div>
               <p className="text-zinc-400 mt-1">Coleta dos dados da empresa, fotos, serviços e definição da mensagem principal de vendas.</p>
             </div>
 
             <div className="p-3.5 bg-[#18181b] rounded-xl border border-zinc-800/80">
               <div className="font-mono text-emerald-400 font-bold mb-1">Passo 02</div>
-              <div className="font-semibold text-zinc-200 text-sm">Design & Aprovação</div>
+              <div className="font-semibold text-zinc-200 text-sm">Design e aprovação</div>
               <p className="text-zinc-400 mt-1">Criação do layout visual exclusivo e personalizado para você aprovar o design antes da publicação final.</p>
             </div>
 
             <div className="p-3.5 bg-[#18181b] rounded-xl border border-zinc-800/80">
               <div className="font-mono text-emerald-400 font-bold mb-1">Passo 03</div>
-              <div className="font-semibold text-zinc-200 text-sm">Programação & No Ar</div>
+              <div className="font-semibold text-zinc-200 text-sm">Programação e publicação</div>
               <p className="text-zinc-400 mt-1">Desenvolvimento responsivo, testes no celular, SSL e publicação em até {proposal.prazo_dias} dias úteis.</p>
             </div>
           </div>
@@ -208,19 +200,18 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
         {/* Valores e Investimento */}
         <section className="space-y-4 print-avoid-break">
           <div className="text-center space-y-1 mb-6">
-            <h2 className="text-2xl font-bold text-zinc-100">Investimento Transparente</h2>
-            <p className="text-xs text-zinc-400">Sem surpresas ou letras miúdas. Pagamento facilitado em duas etapas.</p>
+            <h2 className="text-2xl font-bold text-zinc-100">Investimento</h2>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6">
             {/* Card Implantação */}
-            <div className="p-6 bg-[#121215] border border-emerald-500/40 rounded-2xl relative shadow-lg shadow-emerald-500/5 print-avoid-break">
+            <div className="p-6 bg-[#121215] border border-emerald-500/40 rounded-2xl relative print-avoid-break">
               <div className="inline-block text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full mb-3">
-                Criação & Desenvolvimento
+                Criação e desenvolvimento
               </div>
               
               <div className="text-xs text-zinc-400">Valor total de implantação</div>
-              <div className="text-3xl font-extrabold font-mono text-zinc-100 mt-1">
+              <div className="text-3xl font-semibold font-mono text-zinc-100 mt-1">
                 R$ {proposal.implantacao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
 
@@ -231,7 +222,7 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={14} className="text-emerald-400" />
-                  <span>Garantia de aprovação e suporte inicial na publicação</span>
+                  <span>Ajustes no layout até a sua aprovação</span>
                 </div>
               </div>
             </div>
@@ -239,11 +230,11 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
             {/* Card Mensalidade Hospedagem */}
             <div className="p-6 bg-[#121215] border border-[#27272a] rounded-2xl print-avoid-break">
               <div className="inline-block text-[11px] font-bold text-zinc-300 bg-zinc-800 px-2.5 py-0.5 rounded-full mb-3">
-                Hospedagem & Manutenção Contínua
+                Hospedagem e manutenção
               </div>
 
               <div className="text-xs text-zinc-400">Mensalidade recorrente</div>
-              <div className="text-3xl font-extrabold font-mono text-zinc-100 mt-1">
+              <div className="text-3xl font-semibold font-mono text-zinc-100 mt-1">
                 R$ {proposal.mensalidade.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                 <span className="text-xs font-normal text-zinc-400"> /mês</span>
               </div>
@@ -278,25 +269,21 @@ export const PublicProposalView: React.FC<PublicProposalViewProps> = ({
         </section>
 
         {/* CTA Final */}
-        <div className="bg-gradient-to-b from-[#18181b] to-[#121215] border border-emerald-500/30 rounded-3xl p-8 text-center space-y-4 shadow-xl print-avoid-break">
-          <h3 className="text-2xl font-bold text-zinc-100">Pronto para transformar sua presença digital?</h3>
-          <p className="text-zinc-400 text-xs max-w-md mx-auto">
-            Clique no botão abaixo para aprovar a proposta e falarmos diretamente no WhatsApp para dar início ao seu projeto hoje mesmo.
-          </p>
+        <div className="bg-[#121215] border border-emerald-500/30 rounded-3xl p-8 text-center space-y-4 print-avoid-break">
+          <h3 className="text-2xl font-bold text-zinc-100">Aprovar a proposta</h3>
 
           <button
             onClick={handleAceitarProposta}
-            className="inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-8 py-3.5 rounded-xl transition-all shadow-lg shadow-emerald-600/20 hover:scale-[1.02] cursor-pointer"
+            className="inline-flex items-center justify-center gap-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm px-8 py-3.5 rounded-xl transition-colors cursor-pointer"
           >
-            <span>Aceitar Proposta via WhatsApp</span>
-            <ArrowRight size={16} />
+            <span>Aceitar proposta no WhatsApp</span>
           </button>
         </div>
       </main>
 
       {/* Footer */}
       <footer className="border-t border-[#27272a] py-6 text-center text-xs text-zinc-400">
-        <div>Yago Duarte · Desenvolvedor e Designer Web</div>
+        <div>Yago Duarte · Sites e Sistemas Web</div>
         <div className="text-[11px] text-zinc-400 mt-1">Todos os direitos reservados · {new Date().getFullYear()}</div>
       </footer>
     </div>

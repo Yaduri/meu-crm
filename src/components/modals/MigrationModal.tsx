@@ -3,7 +3,7 @@ import { parseOldCsv } from '../../lib/csvMigration';
 import type { MigrationSummary } from '../../lib/csvMigration';
 import type { ClientLead } from '../../types/crm';
 import { DEFAULT_STATUSES } from '../../types/crm';
-import { UploadCloud, ArrowRight, X, AlertTriangle } from 'lucide-react';
+import { UploadCloud, X, AlertTriangle } from 'lucide-react';
 
 interface MigrationModalProps {
   isOpen: boolean;
@@ -69,7 +69,7 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
           <div>
             <h2 id="migration-modal-title" className="text-base font-bold text-zinc-100 flex items-center gap-2">
               <UploadCloud size={18} className="text-emerald-400" />
-              <span>Importar e Gerenciar Base</span>
+              <span>Importar e gerenciar base</span>
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
               Importe o backup do sistema antigo ou limpe a base atual ({currentCount} leads cadastrados).
@@ -104,13 +104,13 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
                 onClick={handleClear}
                 className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-medium text-xs transition-colors cursor-pointer shrink-0"
               >
-                Apagar Tudo
+                Apagar tudo
               </button>
             </div>
           )}
 
           {!summary ? (
-            <div className="border-2 border-dashed border-[#27272a] hover:border-emerald-500/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center transition-all bg-[#0e0e11]">
+            <div className="border-2 border-dashed border-[#27272a] hover:border-emerald-500/50 rounded-2xl p-8 flex flex-col items-center justify-center text-center transition-colors bg-[#0e0e11]">
               <UploadCloud size={40} className="text-zinc-400 mb-3" />
               <div className="text-sm font-semibold text-zinc-200">
                 Arraste o arquivo CSV ou clique para selecionar
@@ -119,7 +119,7 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
                 Selecione o arquivo <strong>Leads.csv</strong> ou <strong>LED - Leads.csv</strong>.
               </p>
               <label className="mt-4 min-h-[38px] inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl cursor-pointer transition-colors">
-                <span>Escolher Arquivo</span>
+                <span>Escolher arquivo</span>
                 <input
                   type="file"
                   accept=".csv"
@@ -133,15 +133,15 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
               {/* Relatório de Prévia */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-[#18181b] border border-[#27272a] rounded-xl p-3.5">
-                  <div className="text-zinc-400 text-[11px]">Total de Linhas</div>
+                  <div className="text-zinc-400 text-[11px]">Linhas</div>
                   <div className="text-lg font-bold font-mono text-zinc-100 mt-0.5">{summary.totalRows}</div>
                 </div>
                 <div className="bg-[#18181b] border border-emerald-500/30 rounded-xl p-3.5">
-                  <div className="text-emerald-400 text-[11px] font-semibold">Leads Válidos Mapeados</div>
+                  <div className="text-emerald-400 text-[11px] font-semibold">Leads válidos</div>
                   <div className="text-lg font-bold font-mono text-emerald-400 mt-0.5">{summary.validLeads}</div>
                 </div>
                 <div className="bg-[#18181b] border border-amber-500/30 rounded-xl p-3.5">
-                  <div className="text-amber-400 text-[11px]">Telefones Duplicados</div>
+                  <div className="text-amber-400 text-[11px]">Telefones duplicados</div>
                   <div className="text-lg font-bold font-mono text-amber-400 mt-0.5">{summary.duplicatePhones}</div>
                 </div>
               </div>
@@ -170,7 +170,7 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
               {/* Mapeamento de Status Detalhado */}
               <div className="bg-[#18181b] border border-[#27272a] rounded-xl p-4">
                 <div className="text-xs font-semibold text-zinc-200 mb-2">
-                  Distribuição para o Novo Funil:
+                  Distribuição no funil
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   {Object.entries(summary.statusBreakdown).map(([statusId, count]) => {
@@ -193,7 +193,7 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
 
               {/* Botão de Nova Escolha */}
               <div className="flex justify-between items-center text-zinc-400 text-xs pt-2">
-                <span>Arquivo carregado com sucesso</span>
+                <span>Arquivo carregado</span>
                 <label className="text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer">
                   Escolher outro arquivo
                   <input
@@ -228,9 +228,8 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
             ) : (
               <>
                 <span>
-                  {replaceAll ? 'Limpar e Importar' : 'Importar'} {summary?.validLeads || 0} Leads
+                  {replaceAll ? 'Limpar e importar' : 'Importar'} {summary?.validLeads || 0} leads
                 </span>
-                <ArrowRight size={14} />
               </>
             )}
           </button>

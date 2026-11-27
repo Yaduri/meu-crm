@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import type { BriefingData } from '../../types/crm';
 import { 
   Send, 
-  Sparkles, 
   Building2, 
   Palette, 
   PhoneCall, 
@@ -108,16 +107,16 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           </div>
 
           <div className="space-y-2">
-            <h1 className="text-2xl font-bold text-zinc-100">Briefing Enviado com Sucesso!</h1>
+            <h1 className="text-2xl font-bold text-zinc-100">Briefing enviado</h1>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Obrigado pelas respostas! Com essas informações, o Yago já começará a montar a estratégia e o design exclusivo do seu projeto.
+              Obrigado. O Yago vai usar essas respostas para montar o seu site.
             </p>
           </div>
 
           <div className="pt-2">
             <button
               onClick={handleNotifyWhatsApp}
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl transition-all shadow-md shadow-emerald-500/10 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Send size={14} />
               <span>Avisar Yago no WhatsApp</span>
@@ -142,7 +141,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           </div>
           <div>
             <div className="text-xs font-bold text-zinc-100 leading-none">Yago Duarte</div>
-            <div className="text-[10px] text-zinc-400 mt-0.5">Formulário de Alinhamento de Projeto</div>
+            <div className="text-[10px] text-zinc-400 mt-0.5">Briefing</div>
           </div>
         </div>
 
@@ -154,16 +153,9 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
       {/* Main Container */}
       <main className="max-w-3xl w-full mx-auto px-6 py-10 flex-1">
         <div className="space-y-3 mb-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-            <Sparkles size={13} />
-            <span>Etapa Inicial · Briefing Criativo</span>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-100">
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-100">
             Vamos alinhar os detalhes do seu novo site
           </h1>
-          <p className="text-zinc-400 text-xs leading-relaxed">
-            Preencha os campos abaixo com o máximo de detalhes possível. Essas informações serão a base de toda a arquitetura, copy e design do seu projeto.
-          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
@@ -171,12 +163,12 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-zinc-200 font-bold text-sm border-b border-zinc-800 pb-3">
               <Building2 size={16} className="text-emerald-400" />
-              <span>1. Informações da sua Empresa</span>
+              <span>1. Sua empresa</span>
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">Nome Fantasia ou da Marca *</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">Nome fantasia ou da marca *</label>
                 <input
                   type="text"
                   required
@@ -188,7 +180,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-zinc-400 mb-1">Slogan ou Posicionamento Principal</label>
+                <label className="block text-xs font-medium text-zinc-400 mb-1">Slogan ou posicionamento</label>
                 <input
                   type="text"
                   value={formData.slogan_posicionamento}
@@ -239,7 +231,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-zinc-200 font-bold text-sm border-b border-zinc-800 pb-3">
               <Palette size={16} className="text-emerald-400" />
-              <span>2. Visual, Cores & Referências</span>
+              <span>2. Visual e referências</span>
             </div>
 
             <div>
@@ -269,7 +261,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-zinc-200 font-bold text-sm border-b border-zinc-800 pb-3">
               <PhoneCall size={16} className="text-emerald-400" />
-              <span>3. Canais de Contato & Redes</span>
+              <span>3. Contato e redes</span>
             </div>
 
             <div className="grid md:grid-cols-2 gap-4">
@@ -298,7 +290,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1">Endereço Físico (se aplicável)</label>
+              <label className="block text-xs font-medium text-zinc-400 mb-1">Endereço (se tiver)</label>
               <input
                 type="text"
                 value={formData.endereco_fisico}
@@ -313,14 +305,14 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 text-zinc-200 font-bold text-sm border-b border-zinc-800 pb-3">
               <FolderPlus size={16} className="text-emerald-400" />
-              <span>4. Arquivos, Logo & Fotos</span>
+              <span>4. Logo, fotos e arquivos</span>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-400 mb-1">Enviar Logo / Fotos direto por aqui (ou colar link abaixo)</label>
+              <label className="block text-xs font-medium text-zinc-400 mb-1">Logo e fotos</label>
               <div className="flex items-center gap-3 mb-2">
                 <label className="px-3.5 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 rounded-xl text-xs font-semibold cursor-pointer transition-colors">
-                  <span>{uploadingFile ? 'Enviando arquivo para a nuvem...' : '+ Anexar Logo / Arquivo'}</span>
+                  <span>{uploadingFile ? 'Enviando...' : 'Anexar arquivo'}</span>
                   <input
                     type="file"
                     onChange={handleFileUpload}
@@ -328,7 +320,6 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
                     className="hidden"
                   />
                 </label>
-                <span className="text-[11px] text-zinc-400">Salvo direto na nuvem do CRM</span>
               </div>
               <input
                 type="text"
@@ -358,10 +349,10 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
           <div className="pt-2">
             <button
               type="submit"
-              className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-2xl transition-all shadow-lg shadow-emerald-600/20 hover:scale-[1.01] cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-2xl transition-colors cursor-pointer flex items-center justify-center gap-2"
             >
               <CheckCircle2 size={18} />
-              <span>Concluir e Enviar Briefing</span>
+              <span>Enviar briefing</span>
             </button>
           </div>
         </form>
@@ -369,7 +360,7 @@ export const PublicBriefingView: React.FC<PublicBriefingViewProps> = ({
 
       {/* Footer */}
       <footer className="border-t border-[#27272a] py-6 text-center text-xs text-zinc-400">
-        <div>Yago Duarte · Desenvolvimento Web & Design Estratégico</div>
+        <div>Yago Duarte · Sites e Sistemas Web</div>
       </footer>
     </div>
   );

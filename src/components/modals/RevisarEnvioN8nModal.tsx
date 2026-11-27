@@ -99,22 +99,12 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
       <div className="bg-[#101014] border border-[#27272a] rounded-2xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden text-zinc-100">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#27272a] bg-[#141418] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300">
-              <Send size={18} />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <span>Revisar Dados antes do Envio para o N8N</span>
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
-                  {leads.length} {leads.length === 1 ? 'lead' : 'leads'}
-                </span>
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Confira os dados antes do disparo. O Decisor é opcional: caso não preenchido, o N8N abordará pelo nome do negócio.
-              </p>
-            </div>
-          </div>
+          <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
+            <span>Revisar envio para o N8N</span>
+            <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300">
+              {leads.length} {leads.length === 1 ? 'lead' : 'leads'}
+            </span>
+          </h2>
 
           <button
             type="button"
@@ -131,7 +121,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
           <div className="flex items-center gap-2 text-zinc-300">
             <Info size={14} className="text-indigo-400 shrink-0" />
             <span>
-              O campo <strong>Decisor é opcional</strong>. Se você não souber o nome do dono, pode deixar em branco — o N8N abordará automaticamente pelo nome do negócio (ex: <em>&ldquo;Falo com a clínica X?&rdquo;</em>).
+              Sem decisor, o N8N aborda pelo nome do negócio (ex: <em>&ldquo;Falo com a clínica X?&rdquo;</em>).
             </span>
           </div>
         </div>
@@ -149,7 +139,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
                 return (
                   <div
                     key={lead.id || originalIdx}
-                    className="p-3.5 sm:p-4 rounded-xl border border-[#27272a] bg-[#141418] hover:border-zinc-700 transition-all"
+                    className="p-3.5 sm:p-4 rounded-xl border border-[#27272a] bg-[#141418] hover:border-zinc-700 transition-colors"
                   >
                     <div className="flex items-center justify-between gap-3 mb-2.5 pb-2 border-b border-zinc-800/80">
                       <div className="flex items-center gap-2 min-w-0">
@@ -180,7 +170,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
                       <div className="sm:col-span-2 lg:col-span-2">
                         <label className="block text-[11px] font-medium text-zinc-300 mb-1 flex items-center gap-1">
                           <User size={11} className="text-indigo-400" />
-                          <span>Decisor (Responsável)</span>
+                          <span>Decisor</span>
                           <span className="text-[10px] text-zinc-500 font-normal">(opcional)</span>
                         </label>
                         <input
@@ -216,7 +206,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
                               : 'bg-[#18181b] border border-zinc-700 text-zinc-300 focus:border-indigo-500'
                           }`}
                         >
-                          <option value="">Auto / —</option>
+                          <option value="">Auto</option>
                           <option value="M">M (o Carlos)</option>
                           <option value="F">F (a Paula)</option>
                         </select>
@@ -249,7 +239,7 @@ export const RevisarEnvioN8nModal: React.FC<RevisarEnvioN8nModalProps> = ({
                       <div>
                         <label className="block text-[11px] font-medium text-zinc-300 mb-1 flex items-center gap-1">
                           <Building2 size={11} className="text-indigo-400" />
-                          <span>Tipo Negócio</span>
+                          <span>Tipo de negócio</span>
                         </label>
                         <input
                           type="text"

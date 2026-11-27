@@ -285,16 +285,13 @@ export const HojeView: React.FC<HojeViewProps> = ({
               {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            Fila diária de follow-ups priorizados para fechamento rápido de sites e sistemas.
-          </p>
         </div>
 
         {/* Quick KPI stats */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:flex lg:items-center">
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">Follow-ups</div>
-            <div className="text-base sm:text-lg font-semibold text-zinc-100 tabular-nums flex items-baseline gap-1.5">
+            <div className="text-lg sm:text-2xl font-semibold text-zinc-100 tabular-nums flex items-baseline gap-1.5">
               <span>{pendingQueue.length}</span>
               {overdueLeads.length > 0 && (
                 <span className="text-[11px] font-medium text-amber-400 truncate">
@@ -306,14 +303,14 @@ export const HojeView: React.FC<HojeViewProps> = ({
 
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">Projetos ativos</div>
-            <div className="text-base sm:text-lg font-semibold text-zinc-100 tabular-nums">
+            <div className="text-sm sm:text-base font-medium text-zinc-300 tabular-nums">
               {projetosAtivos}
             </div>
           </div>
 
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">A receber no mês</div>
-            <div className="text-sm sm:text-lg font-semibold text-zinc-100 tabular-nums truncate">
+            <div className="text-sm sm:text-base font-medium text-zinc-300 tabular-nums truncate">
               R$ {totalAReceber.toLocaleString('pt-BR', { minimumFractionDigits: totalAReceber % 1 ? 2 : 0 })}
             </div>
           </div>
@@ -529,7 +526,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     <span className="text-zinc-200 font-medium">{selectedLead.instagram || '-'}</span>
                   </div>
                   <div>
-                    <span className="text-zinc-400 block text-[11px]">Site Atual</span>
+                    <span className="text-zinc-400 block text-[11px]">Site atual</span>
                     <span className="text-zinc-200 font-medium truncate block">{selectedLead.site_atual || 'Não possui'}</span>
                   </div>
                 </div>
@@ -546,13 +543,9 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   <div className="flex items-center gap-2">
                     <Send size={15} className="text-emerald-400" />
                     <span className="text-xs font-semibold text-zinc-200">
-                      Mensagem Pronta para Envio
+                      Mensagem pronta
                     </span>
                   </div>
-                  <span className="text-[11px] text-zinc-400 flex items-center gap-1">
-                    <Sparkles size={12} className="text-emerald-400" />
-                    <span>Copiloto Gemini 3.5 ativo</span>
-                  </span>
                 </div>
 
                 {/* AI Quick Generators Toolbar */}
@@ -561,22 +554,22 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     type="button"
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('primeiro_contato_duvida')}
-                    title="Opção 2: Abordagem de Dúvida Natural (Catálogo de Serviços / Fotos / WhatsApp)"
+                    title="Abordagem de dúvida natural: catálogo de serviços, fotos, WhatsApp"
                     className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'primeiro_contato_duvida' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                    <span>1º Contato (Dúvida Serviços)</span>
+                    <span>1º contato (dúvida)</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={!!aiLoadingIntent}
                     onClick={() => handleGenerateWhatsAppAI('primeiro_contato_google')}
-                    title="Opção 3: Abordagem Google Maps (Elogio a Avaliações & Oportunidade do Botão de Site Oficial)"
+                    title="Abordagem pelo Google Maps: elogia as avaliações e sugere o botão de site oficial"
                     className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'primeiro_contato_google' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                    <span>1º Contato (Google Maps)</span>
+                    <span>1º contato (Google Maps)</span>
                   </button>
 
                   <button
@@ -586,7 +579,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-200 text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {aiLoadingIntent === 'envio_previa' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                    <span>Site Demo</span>
+                    <span>Site demo</span>
                   </button>
 
                   <button
@@ -610,7 +603,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     }`}
                   >
                     <Sparkles size={12} />
-                    <span>Quebrar Objeção</span>
+                    <span>Quebrar objeção</span>
                   </button>
                 </div>
 
@@ -630,7 +623,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       className="min-h-[34px] px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {aiLoadingIntent === 'quebra_objecao' ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                      <span>Gerar Resposta</span>
+                      <span>Gerar resposta</span>
                     </button>
                   </div>
                 )}
@@ -649,7 +642,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                         <div className="flex items-center justify-between pb-1">
                           <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
                             <MessageSquare size={14} />
-                            <span>Roteiro Conversacional ({scriptSteps.filter(s => s.type === 'message').length} mensagens)</span>
+                            <span>Roteiro ({scriptSteps.filter(s => s.type === 'message').length} mensagens)</span>
                           </span>
                           <div className="flex items-center gap-1 bg-[#18181b] p-0.5 rounded-lg border border-[#27272a] text-[11px]">
                             <button
@@ -659,7 +652,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                                 scriptViewMode === 'steps' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
                               }`}
                             >
-                              Ver em Etapas
+                              Etapas
                             </button>
                             <button
                               type="button"
@@ -668,7 +661,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                                 scriptViewMode === 'raw' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
                               }`}
                             >
-                              Editar Roteiro
+                              Editar
                             </button>
                           </div>
                         </div>
@@ -711,7 +704,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                                         title="Copiar apenas esta mensagem"
                                       >
                                         {isCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                                        <span>{isCopied ? 'Copiada!' : 'Copiar'}</span>
+                                        <span>{isCopied ? 'Copiada' : 'Copiar'}</span>
                                       </button>
 
                                       <button
@@ -762,10 +755,10 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   <button
                     type="button"
                     onClick={handleDispatchWhatsApp}
-                    className="w-full sm:flex-1 min-h-[42px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md shadow-emerald-600/20"
+                    className="w-full sm:flex-1 min-h-[42px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
                     <Send size={15} />
-                    <span>Abrir no WhatsApp e Registrar Contato</span>
+                    <span>Abrir no WhatsApp e registrar contato</span>
                   </button>
 
                   {onOpenProposta && (
@@ -773,7 +766,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       type="button"
                       onClick={() => onOpenProposta(selectedLead)}
                       className="min-h-[42px] bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-medium py-2.5 px-3.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                      title="Gerar Proposta Pública /p/:token"
+                      title="Gerar proposta pública"
                     >
                       <FileText size={14} />
                       <span>Proposta</span>
@@ -795,13 +788,13 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     className="min-h-[42px] bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-zinc-300 font-medium py-2.5 px-3.5 rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <CheckCircle2 size={14} />
-                    <span>Registrar Contato</span>
+                    <span>Registrar contato</span>
                   </button>
                 </div>
 
                 {/* Keyboard Shortcuts Hint */}
                 <div className="hidden lg:flex items-center justify-between pt-3 mt-3 border-t border-[#222227] text-[11px] text-zinc-400">
-                  <span>Atalhos rápidos do teclado:</span>
+                  <span>Atalhos</span>
                   <div className="flex items-center gap-3 font-mono">
                     <span><kbd className="px-1.5 py-0.5 bg-[#18181b] border border-[#27272a] rounded text-zinc-300">J</kbd>/<kbd className="px-1.5 py-0.5 bg-[#18181b] border border-[#27272a] rounded text-zinc-300">K</kbd> navegar</span>
                     <span><kbd className="px-1.5 py-0.5 bg-[#18181b] border border-[#27272a] rounded text-zinc-300">W</kbd> WhatsApp</span>
@@ -816,7 +809,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
                     <Mic size={14} className="text-emerald-400" />
-                    <span>Raio-X Comercial & Roteiro de Áudio (20s)</span>
+                    <span>Raio-X e roteiro de áudio (20s)</span>
                   </div>
 
                   <button
@@ -826,26 +819,23 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     className="min-h-[34px] px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {xrayLoading ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                    <span>{currentXRay ? 'Atualizar Raio-X IA' : 'Gerar Raio-X & Áudio (20s)'}</span>
+                    <span>{currentXRay ? 'Atualizar Raio-X' : 'Gerar Raio-X'}</span>
                   </button>
                 </div>
 
                 {currentXRay ? (
                   <div className="mt-4 space-y-3 text-xs">
                     <div className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl">
-                      <div className="font-semibold text-zinc-200 mb-1">Diagnóstico da Oportunidade</div>
+                      <div className="font-semibold text-zinc-200 mb-1">Diagnóstico</div>
                       <p className="text-zinc-300 leading-relaxed">{currentXRay.diagnostico}</p>
                     </div>
 
                     {Array.isArray(currentXRay.argumentos) && currentXRay.argumentos.length > 0 && (
                       <div className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl">
-                        <div className="font-semibold text-zinc-200 mb-2">3 Argumentos Matadores ({selectedLead.nicho})</div>
+                        <div className="font-semibold text-zinc-200 mb-2">Argumentos para {selectedLead.nicho}</div>
                         <ul className="space-y-1.5 text-zinc-300">
                           {currentXRay.argumentos.map((arg, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <span className="text-emerald-400 font-mono font-bold">{idx + 1}.</span>
-                              <span>{arg}</span>
-                            </li>
+                            <li key={idx}>{arg}</li>
                           ))}
                         </ul>
                       </div>
@@ -856,7 +846,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
                             <Mic size={13} />
-                            <span>Roteiro para Gravar Áudio no WhatsApp (20s)</span>
+                            <span>Roteiro do áudio</span>
                           </span>
                           <button
                             type="button"
@@ -868,7 +858,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                             className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#27272a] text-zinc-300 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             {copiedAudioScript ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                            <span>{copiedAudioScript ? 'Copiado' : 'Copiar Roteiro'}</span>
+                            <span>{copiedAudioScript ? 'Copiado' : 'Copiar roteiro'}</span>
                           </button>
                         </div>
                         <p className="text-zinc-200 italic leading-relaxed">
@@ -877,18 +867,14 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       </div>
                     )}
                   </div>
-                ) : (
-                  <p className="text-xs text-zinc-400 mt-2">
-                    Clique em <strong className="text-zinc-300">Gerar Raio-X & Áudio (20s)</strong> para receber argumentos específicos do nicho de {selectedLead.nicho} e um script natural de 20 segundos para gravar áudio no WhatsApp.
-                  </p>
-                )}
+                ) : null}
               </div>
 
               {/* History & Notes Timeline */}
               <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center gap-2 mb-4 text-xs font-semibold text-zinc-200">
                   <History size={14} className="text-zinc-400" />
-                  <span>Histórico & Observações do Cliente</span>
+                  <span>Histórico e observações</span>
                 </div>
 
                 <div className="space-y-3">
@@ -914,7 +900,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   )}
                   {selectedLead.observacoes && (
                     <div className="p-3 bg-[#18181b] border border-[#27272a] rounded-xl text-xs text-zinc-300">
-                      <span className="text-[11px] font-semibold text-zinc-400 block mb-1">Observações Internas:</span>
+                      <span className="text-[11px] font-semibold text-zinc-400 block mb-1">Observações</span>
                       {selectedLead.observacoes}
                     </div>
                   )}
@@ -922,10 +908,10 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     <div className="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 shrink-0"></div>
                     <div>
                       <div className="text-zinc-200 font-medium">
-                        Status Atual: {DEFAULT_STATUSES.find(s => s.id === selectedLead.status_id)?.label || selectedLead.status_id}
+                        Status: {DEFAULT_STATUSES.find(s => s.id === selectedLead.status_id)?.label || selectedLead.status_id}
                       </div>
                       <div className="text-[11px] text-zinc-400 font-mono">
-                        Próximo Follow-up: {formatDateBR(selectedLead.proximo_followup)}
+                        Próximo follow-up: {formatDateBR(selectedLead.proximo_followup)}
                       </div>
                     </div>
                   </div>
@@ -933,7 +919,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                     <div className="w-2 h-2 rounded-full bg-zinc-600 mt-1.5 shrink-0"></div>
                     <div>
                       <div className="text-zinc-200 font-medium">
-                        Último contato registrado: {formatDateBR(selectedLead.ultimo_contato)}
+                        Último contato: {formatDateBR(selectedLead.ultimo_contato)}
                       </div>
                       <div className="text-[11px] text-zinc-400 font-mono">
                         Cadastrado em {formatDateBR(selectedLead.created_at)}

@@ -2,14 +2,10 @@ import React, { useState } from 'react';
 import type { ClientLead, Project, MonthlyInvoice } from '../../types/crm';
 import { 
   BarChart3, 
-  TrendingUp, 
-  Target, 
-  DollarSign, 
   Bot, 
   Send, 
   CheckCircle2, 
   AlertCircle,
-  Sparkles
 } from 'lucide-react';
 
 interface RelatoriosViewProps {
@@ -30,7 +26,7 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
     return localStorage.getItem('crm_telegram_bot_token') || '';
   });
   const [telegramSending, setTelegramSending] = useState(false);
-  const [telegramStatus, setTelegramStatus] = useState<string | null>(null);
+  const [telegramStatus, setTelegramStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Métricas do Funil
   const totalLeads = leads.length;
@@ -61,12 +57,12 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
   // Função para testar disparo do Telegram
   const handleTestTelegram = async () => {
     if (!telegramChatId.trim()) {
-      alert('Por favor, informe seu Chat ID do Telegram. Você pode descobrir seu Chat ID enviando uma mensagem no Telegram para @userinfobot ou iniciando conversa com seu bot.');
+      alert('Informe o seu Chat ID do Telegram. Para descobrir, mande uma mensagem para @userinfobot no Telegram.');
       return;
     }
 
     if (!telegramBotToken.trim()) {
-      alert('Por favor, informe o Token HTTP do seu Bot do Telegram gerado no @BotFather.');
+      alert('Informe o token do bot gerado no @BotFather.');
       return;
     }
 
@@ -88,13 +84,13 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
 
       const data = await res.json();
       if (data.ok) {
-        setTelegramStatus('✓ Resumo enviado e Cron Diário (08:00) ativado no Cloudflare D1!');
+        setTelegramStatus({ ok: true, text: 'Resumo enviado. Envio diário às 08:00 ativado.' });
       } else {
-        setTelegramStatus(`Erro ao enviar: ${data.description}`);
+        setTelegramStatus({ ok: false, text: `Erro ao enviar: ${data.description}` });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha na conexão';
-      setTelegramStatus(`Erro de rede: ${msg}`);
+      setTelegramStatus({ ok: false, text: `Erro de rede: ${msg}` });
     } finally {
       setTelegramSending(false);
     }
@@ -107,11 +103,8 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex items-center gap-2">
             <BarChart3 size={20} className="text-emerald-400" />
-            <span>Relatórios & Inteligência de Negócio</span>
+            <span>Relatórios</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Métricas de conversão, faturamento por nicho e automação diária do bot do Telegram.
-          </p>
         </div>
       </header>
 
@@ -121,21 +114,18 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <div className="p-4 bg-[#121215] border border-[#27272a] rounded-2xl">
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span>Total de Leads na Base</span>
-              <Target size={14} className="text-emerald-400" />
+              <span>Leads na base</span>
             </div>
-            <div className="text-2xl font-bold font-mono text-zinc-100 mt-1">
+            <div className="text-xl font-semibold font-mono text-zinc-100 mt-1">
               {totalLeads}
             </div>
-            <div className="text-[11px] text-zinc-400 mt-1">Leads cadastrados/importados</div>
           </div>
 
           <div className="p-4 bg-[#121215] border border-emerald-500/30 rounded-2xl">
             <div className="flex items-center justify-between text-[11px] text-emerald-400 font-semibold">
-              <span>Taxa de Conversão</span>
-              <TrendingUp size={14} className="text-emerald-400" />
+              <span>Taxa de conversão</span>
             </div>
-            <div className="text-2xl font-bold font-mono text-emerald-400 mt-1">
+            <div className="text-3xl font-bold font-mono text-emerald-400 mt-1">
               {taxaConversao}%
             </div>
             <div className="text-[11px] text-zinc-400 mt-1">{fechados} vendas fechadas</div>
@@ -143,10 +133,9 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
 
           <div className="p-4 bg-[#121215] border border-[#27272a] rounded-2xl">
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span>Faturamento Fechado</span>
-              <DollarSign size={14} className="text-emerald-400" />
+              <span>Faturamento fechado</span>
             </div>
-            <div className="text-2xl font-bold font-mono text-zinc-100 mt-1">
+            <div className="text-xl font-semibold font-mono text-zinc-100 mt-1">
               R$ {faturamentoFechado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-zinc-400 mt-1">
@@ -156,10 +145,9 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
 
           <div className="p-4 bg-[#121215] border border-sky-500/30 rounded-2xl">
             <div className="flex items-center justify-between text-[11px] text-sky-400 font-semibold">
-              <span>Pipeline em Negociação</span>
-              <Sparkles size={14} className="text-sky-400" />
+              <span>Em negociação</span>
             </div>
-            <div className="text-2xl font-bold font-mono text-sky-300 mt-1">
+            <div className="text-xl font-semibold font-mono text-sky-300 mt-1">
               R$ {faturamentoEmPotencial.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </div>
             <div className="text-[11px] text-zinc-400 mt-1">{negociacao} propostas ativas</div>
@@ -169,39 +157,33 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         {/* Funil Visual de Conversão */}
         <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4 sm:p-6">
           <div className="text-sm font-bold text-zinc-100 mb-4 flex flex-wrap items-center justify-between gap-2">
-            <span>Funil de Conversão Comercial</span>
-            <span className="text-xs font-normal text-zinc-400">Distribuição por etapa</span>
+            <span>Funil de conversão</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-center">
             <div className="p-4 bg-[#18181b] rounded-xl border border-zinc-800">
-              <div className="text-[11px] text-zinc-400 font-medium">A Abordar</div>
+              <div className="text-[11px] text-zinc-400 font-medium">A abordar</div>
               <div className="text-xl font-bold font-mono text-zinc-200 mt-1">{aAbordar}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">Novos contatos</div>
             </div>
 
             <div className="p-4 bg-[#18181b] rounded-xl border border-zinc-800">
-              <div className="text-[11px] text-zinc-400 font-medium">Em Contato / Prévia</div>
+              <div className="text-[11px] text-zinc-400 font-medium">Em contato / prévia</div>
               <div className="text-xl font-bold font-mono text-zinc-200 mt-1">{abordados}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">Aguardando retorno</div>
             </div>
 
             <div className="p-4 bg-[#18181b] rounded-xl border border-amber-500/20">
-              <div className="text-[11px] text-amber-400 font-medium">Negociação Ativa</div>
+              <div className="text-[11px] text-amber-400 font-medium">Negociação</div>
               <div className="text-xl font-bold font-mono text-amber-300 mt-1">{negociacao}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">Proposta enviada</div>
             </div>
 
             <div className="p-4 bg-[#18181b] rounded-xl border border-emerald-500/30">
-              <div className="text-[11px] text-emerald-400 font-medium">Fechados (Ganhos)</div>
+              <div className="text-[11px] text-emerald-400 font-medium">Fechados</div>
               <div className="text-xl font-bold font-mono text-emerald-400 mt-1">{fechados}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">Clientes na carteira</div>
             </div>
 
             <div className="p-4 bg-[#18181b] rounded-xl border border-rose-500/20">
-              <div className="text-[11px] text-rose-400 font-medium">Perdidos / Recusados</div>
+              <div className="text-[11px] text-rose-400 font-medium">Perdidos</div>
               <div className="text-xl font-bold font-mono text-rose-300 mt-1">{perdidos}</div>
-              <div className="text-[11px] text-zinc-400 mt-1">Sem interesse / preço</div>
             </div>
           </div>
         </div>
@@ -210,7 +192,7 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Nichos com mais leads */}
           <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4 sm:p-6">
-            <h3 className="text-sm font-bold text-zinc-100 mb-4">Volume de Leads por Nicho</h3>
+            <h3 className="text-sm font-bold text-zinc-100 mb-4">Leads por nicho</h3>
             <div className="space-y-3">
               {nichosOrdenados.slice(0, 6).map(([nicho, count]) => {
                 const percent = totalLeads > 0 ? (count / totalLeads) * 100 : 0;
@@ -241,20 +223,16 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-zinc-100">Bot do Telegram (@YagoCRMbot)</h3>
-                  <div className="text-[11px] text-emerald-400 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    <span>Conectado à API Oficial do Telegram</span>
-                  </div>
                 </div>
               </div>
 
               <p className="text-xs text-zinc-400 leading-relaxed mt-2 mb-4">
-                Receba todo dia às 08:00 o resumo dos contatos agendados para o dia, projetos em andamento e mensalidades a vencer direto no seu Telegram.
+                Todo dia às 08:00, o resumo dos contatos agendados, projetos em andamento e mensalidades a vencer.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-[11px] text-zinc-300 font-medium mb-1">Token HTTP do Bot Telegram:</label>
+                  <label className="block text-[11px] text-zinc-300 font-medium mb-1">Token do bot</label>
                   <input
                     type="password"
                     value={telegramBotToken}
@@ -262,13 +240,10 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
                     placeholder="Cole o token do @BotFather aqui..."
                     className="w-full bg-[#18181b] border border-[#27272a] rounded-xl px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500 font-mono"
                   />
-                  <span className="text-[11px] text-zinc-400 mt-1 block">
-                    🔒 Salvo de forma segura e privada no seu ambiente Cloudflare.
-                  </span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-zinc-300 font-medium mb-1">Seu Chat ID do Telegram:</label>
+                  <label className="block text-[11px] text-zinc-300 font-medium mb-1">Chat ID</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
@@ -284,11 +259,11 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
                       className="min-h-[38px] px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shrink-0"
                     >
                       <Send size={13} />
-                      <span>{telegramSending ? 'Enviando...' : 'Testar Agora'}</span>
+                      <span>{telegramSending ? 'Enviando...' : 'Testar agora'}</span>
                     </button>
                   </div>
                   <p className="text-[11px] text-zinc-400 leading-normal mt-1.5">
-                    💡 Para descobrir seu Chat ID: abra o Telegram, mande <code>/start</code> para o bot <strong>@userinfobot</strong> ou procure seu ID e cole aqui.
+                    Para descobrir o Chat ID, mande <code>/start</code> para <strong>@userinfobot</strong> no Telegram.
                   </p>
                 </div>
               </div>
@@ -296,12 +271,12 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
 
             {telegramStatus && (
               <div className={`mt-4 p-3 rounded-xl text-xs flex items-center gap-2 ${
-                telegramStatus.startsWith('✓') 
+                telegramStatus.ok
                   ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400' 
                   : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
               }`}>
-                {telegramStatus.startsWith('✓') ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
-                <span>{telegramStatus}</span>
+                {telegramStatus.ok ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+                <span>{telegramStatus.text}</span>
               </div>
             )}
           </div>

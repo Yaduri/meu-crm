@@ -395,7 +395,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
 
       const json = await res.json();
       if (res.ok && json.ok) {
-        setN8nSuccessMsg(`🚀 ${leadsRevisados.length} leads revisados enviados para o fluxo do N8N!`);
+        setN8nSuccessMsg(`${leadsRevisados.length} leads enviados para o N8N.`);
         setTimeout(() => setN8nSuccessMsg(null), 5000);
       } else {
         alert(json.error || 'Erro ao enviar para o N8N. Verifique se o webhook do túnel está ativo.');
@@ -416,22 +416,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
       <div className="bg-[#101014] border border-[#27272a] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-zinc-100">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#27272a] bg-[#141418] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-emerald-400">
-              <Sparkles size={18} />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-zinc-100 flex items-center gap-2">
-                <span>Minerador de Empresas & Leads</span>
-                <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
-                  CNPJ Fichário + Google Maps
-                </span>
-              </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Encontre empresas ativas por CNAE e cidade na Receita Federal, confira no Maps e importe para o CRM em 1 clique.
-              </p>
-            </div>
-          </div>
+          <h2 className="text-base font-bold text-zinc-100">Minerar empresas</h2>
 
           <button
             type="button"
@@ -474,7 +459,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
               <div className="flex items-center justify-between mb-1">
                 <label className="block text-[11px] font-semibold text-zinc-300 flex items-center gap-1.5">
                   <Building2 size={12} className="text-emerald-400" />
-                  <span>Nicho & Atividade (CNAE)</span>
+                  <span>Nicho (CNAE)</span>
                 </label>
                 <button
                   type="button"
@@ -512,7 +497,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
             <div>
               <label className="block text-[11px] font-semibold text-zinc-300 mb-1 flex items-center gap-1.5">
                 <Filter size={12} className="text-emerald-400" />
-                <span>Porte da Empresa</span>
+                <span>Porte da empresa</span>
               </label>
               <select
                 value={porteFiltro}
@@ -547,7 +532,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                   onChange={(e) => setApenasSemSite(e.target.checked)}
                   className="rounded border-[#27272a] text-emerald-500 focus:ring-emerald-500/20 w-4 h-4"
                 />
-                <span className="text-amber-300/90 font-medium">Apenas sem site (Oportunidades)</span>
+                <span className="text-amber-300/90 font-medium">Apenas sem site</span>
               </label>
             </div>
 
@@ -555,10 +540,10 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
               type="button"
               disabled={loading}
               onClick={() => handleBuscar(1)}
-              className="min-h-[36px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-5 py-2 rounded-xl transition-all shadow-md shadow-emerald-600/20 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              className="min-h-[36px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-5 py-2 rounded-xl transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}
-              <span>{loading ? 'Consultando CNPJ...' : 'Buscar Empresas'}</span>
+              <span>{loading ? 'Consultando CNPJ...' : 'Buscar empresas'}</span>
             </button>
           </div>
         </div>
@@ -574,7 +559,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                   onChange={handleSelectAll}
                   className="rounded border-[#27272a] text-emerald-500 focus:ring-emerald-500/20 w-4 h-4"
                 />
-                <span className="font-semibold text-zinc-200">Selecionar Todos</span>
+                <span className="font-semibold text-zinc-200">Selecionar todos</span>
               </label>
               <span className="text-zinc-400 font-mono">
                 {selectedCnpjs.size} de {resultados.length} selecionados
@@ -603,8 +588,8 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                 <FileSpreadsheet size={13} className="text-emerald-400" />
                 <span>
                   {selectedCnpjs.size > 0
-                    ? `Exportar Selecionadas (${selectedCnpjs.size})`
-                    : `Exportar Planilha (${resultados.length})`}
+                    ? `Exportar selecionadas (${selectedCnpjs.size})`
+                    : `Exportar planilha (${resultados.length})`}
                 </span>
               </button>
 
@@ -621,8 +606,8 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                   {sendingN8n
                     ? 'Enviando ao N8N...'
                     : selectedCnpjs.size > 0
-                    ? `Revisar e Enviar N8N (${selectedCnpjs.size})`
-                    : `Revisar e Enviar N8N (${resultados.length})`}
+                    ? `Revisar e enviar N8N (${selectedCnpjs.size})`
+                    : `Revisar e enviar N8N (${resultados.length})`}
                 </span>
               </button>
 
@@ -631,7 +616,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                 <button
                   type="button"
                   onClick={handleImportBatch}
-                  className="min-h-[32px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs shadow-emerald-600/20"
+                  className="min-h-[32px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-3.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
                 >
                   <Plus size={13} />
                   <span>Importar CRM ({selectedCnpjs.size})</span>
@@ -661,7 +646,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
           {loading && resultados.length === 0 && (
             <div className="py-16 text-center space-y-3">
               <Loader2 size={32} className="animate-spin text-emerald-400 mx-auto" />
-              <p className="text-sm font-medium text-zinc-200">Minerando dados de CNPJ no Fichário...</p>
+              <p className="text-sm font-medium text-zinc-200">Buscando empresas...</p>
               <p className="text-xs text-zinc-400">Filtrando empresas ativas de {cidade} por CNAE {currentCnae}.</p>
             </div>
           )}
@@ -669,9 +654,9 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
           {!loading && resultados.length === 0 && !error && (
             <div className="py-16 text-center space-y-2">
               <Building2 size={36} className="text-zinc-600 mx-auto" />
-              <p className="text-sm font-medium text-zinc-300">Nenhuma empresa encontrada com os filtros atuais.</p>
+              <p className="text-sm font-medium text-zinc-300">Nenhuma empresa encontrada.</p>
               <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-                Tente desmarcar "Apenas sem site" ou selecionar "Todos os portes" para ampliar o resultado.
+                Desmarque "Apenas sem site" ou escolha "Todos os portes" para ampliar a busca.
               </p>
             </div>
           )}
@@ -685,7 +670,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
             return (
               <div
                 key={empresa.cnpj}
-                className={`p-4 rounded-xl border transition-all ${
+                className={`p-4 rounded-xl border transition-colors ${
                   isSelected
                     ? 'bg-emerald-500/5 border-emerald-500/40'
                     : isImported
@@ -717,7 +702,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-semibold">
-                            Nova Oportunidade
+                            Novo
                           </span>
                         )}
 
@@ -745,10 +730,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                       {/* Enriched AI details if present */}
                       {enrich && (
                         <div className="mt-2 p-2.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-[11px] space-y-1">
-                          <div className="text-emerald-300 font-semibold flex items-center gap-1.5">
-                            <Sparkles size={12} />
-                            <span>Diagnóstico Comercial IA:</span>
-                          </div>
+                          <div className="text-emerald-300 font-semibold">Diagnóstico</div>
                           <p className="text-zinc-200">{enrich.argumento_personalizado}</p>
                         </div>
                       )}
@@ -828,7 +810,7 @@ export const MineradorLeadsModal: React.FC<MineradorLeadsModalProps> = ({
                       }`}
                     >
                       {isImported ? <Check size={12} /> : <Plus size={12} />}
-                      <span>{isImported ? 'Importado' : 'Adicionar Lead'}</span>
+                      <span>{isImported ? 'Importado' : 'Adicionar lead'}</span>
                     </button>
                   </div>
                 </div>

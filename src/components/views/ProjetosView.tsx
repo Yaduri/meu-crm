@@ -58,19 +58,16 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex flex-wrap items-center gap-2">
             <FolderKanban size={20} className="text-emerald-400" />
-            <span>Esteira de Desenvolvimento & Entrega</span>
+            <span>Projetos</span>
             <span className="text-xs font-normal text-zinc-300 bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50 font-mono">
               {projects.length} projetos
             </span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Acompanhe o andamento de design, código, revisão com cliente e publicação no ar.
-          </p>
         </div>
 
         <div className="flex items-center gap-3 self-start sm:self-auto">
           <div className="bg-[#18181b] border border-[#27272a] px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2 text-zinc-300">
-            <span>Produção Total:</span>
+            <span>Produção total</span>
             <span className="font-mono font-bold text-emerald-400">
               R$ {projects.reduce((acc, p) => acc + p.implantacao, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
             </span>
@@ -131,9 +128,9 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
                                     {...providedDrag.draggableProps}
                                     {...providedDrag.dragHandleProps}
                                     onClick={() => setSelectedProjectId(project.id)}
-                                    className={`p-3.5 bg-[#18181c] border rounded-xl cursor-grab transition-all select-none hover:border-zinc-600 ${
+                                    className={`p-3.5 bg-[#18181c] border rounded-xl cursor-grab transition-colors select-none hover:border-zinc-600 ${
                                       isSelected
-                                        ? 'border-emerald-500/70 bg-[#1d1d23] shadow-md shadow-emerald-500/5 ring-1 ring-emerald-500/20'
+                                        ? 'border-emerald-500/70 bg-[#1d1d23] ring-1 ring-emerald-500/20'
                                         : 'border-[#27272c]'
                                     } ${snapshotDrag.isDragging ? 'shadow-2xl border-emerald-500' : ''}`}
                                   >
@@ -165,7 +162,7 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
                                         </div>
                                         <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
                                           <div
-                                            className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                                            className="h-full bg-emerald-500 rounded-full transition-colors duration-300"
                                             style={{ width: `${progressPercent}%` }}
                                           />
                                         </div>
@@ -224,7 +221,7 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
               <div className="flex items-center justify-between mb-3">
                 <div className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
                   <CheckSquare size={14} className="text-emerald-400" />
-                  <span>Checklist de Tarefas</span>
+                  <span>Checklist</span>
                 </div>
                 <span className="text-[11px] text-zinc-400 font-mono">
                   {selectedProject.tasks?.filter(t => t.feito).length || 0}/{selectedProject.tasks?.length || 0}
@@ -272,10 +269,10 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
 
             {/* Links Rápidos do Projeto */}
             <div className="bg-[#141418] border border-[#27272a] rounded-xl p-4 space-y-3">
-              <div className="text-xs font-semibold text-zinc-200">Links do Projeto</div>
+              <div className="text-xs font-semibold text-zinc-200">Links do projeto</div>
               
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Link do Layout / Wireframe</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Layout / wireframe</label>
                 <input
                   type="url"
                   value={selectedProject.link_figma || ''}
@@ -286,7 +283,7 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Homologação / Teste</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Homologação / teste</label>
                 <input
                   type="url"
                   value={selectedProject.link_homologacao || ''}
@@ -297,7 +294,7 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Domínio Oficial em Produção</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Domínio em produção</label>
                 <input
                   type="url"
                   value={selectedProject.link_producao || ''}
@@ -310,12 +307,9 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
 
             {/* Briefing Público */}
             <div className="bg-[#141418] border border-[#27272a] rounded-xl p-4 space-y-2">
-              <div className="text-xs font-semibold text-zinc-200 flex items-center justify-between">
-                <span>Briefing do Cliente</span>
-                <span className="text-[10px] text-zinc-400 font-mono">/b/:token</span>
-              </div>
+              <div className="text-xs font-semibold text-zinc-200">Briefing do cliente</div>
               <p className="text-[11px] text-zinc-400 leading-relaxed">
-                Envie o formulário público para o cliente responder cores, público, serviços e enviar logo/fotos.
+                Formulário para o cliente enviar cores, público, serviços, logo e fotos.
               </p>
               <button
                 type="button"
@@ -323,7 +317,7 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
                 className="w-full min-h-[38px] py-2 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold text-xs rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <FileText size={13} />
-                <span>Ver / Enviar Link do Briefing</span>
+                <span>Ver ou enviar link do briefing</span>
               </button>
             </div>
 
@@ -332,14 +326,14 @@ export const ProjetosView: React.FC<ProjetosViewProps> = ({
               <button
                 type="button"
                 onClick={() => onMoveProjectStage(selectedProject.id, 'No ar / Entregue')}
-                className="w-full min-h-[42px] py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-md shadow-emerald-600/20"
+                className="w-full min-h-[42px] py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Globe size={14} />
-                <span>Marcar como "No Ar" (Entregar)</span>
+                <span>Marcar como no ar</span>
               </button>
             ) : (
               <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-center text-xs text-emerald-400 font-semibold">
-                ✓ Projeto no ar e entregue ao cliente!
+                Projeto no ar
               </div>
             )}
           </div>

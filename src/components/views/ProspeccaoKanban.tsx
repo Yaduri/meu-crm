@@ -160,8 +160,8 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
             className="min-h-[34px] shrink-0 bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
           >
             <option value="todos">Todos os canais</option>
-            <option value="n8n">🤖 Automação N8N</option>
-            <option value="manual">👤 Contato Manual</option>
+            <option value="n8n">Automação N8N</option>
+            <option value="manual">Contato manual</option>
           </select>
         </div>
 
@@ -171,7 +171,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
           className="min-h-[34px] shrink-0 whitespace-nowrap text-xs text-zinc-300 hover:text-zinc-100 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181b] border border-[#27272a] hover:border-zinc-700 transition-colors cursor-pointer self-start sm:self-auto"
         >
           {showClosed ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <span>{showClosed ? 'Ocultar Encerrados e Pausados' : 'Ver Encerrados e Pausados'}</span>
+          <span>{showClosed ? 'Ocultar encerrados e pausados' : 'Ver encerrados e pausados'}</span>
         </button>
       </div>
 
@@ -246,7 +246,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                 {...providedDrag.draggableProps}
                                 {...providedDrag.dragHandleProps}
                                 onClick={() => onSelectLead(lead)}
-                                className={`relative p-3 bg-[#18181c] border border-[#27272c] rounded-xl cursor-grab transition-all select-none hover:border-zinc-600 ${
+                                className={`relative p-3 bg-[#18181c] border border-[#27272c] rounded-xl cursor-grab transition-colors select-none hover:border-zinc-600 ${
                                   snapshotDrag.isDragging ? 'shadow-2xl border-emerald-500 ring-2 ring-emerald-500/30' : ''
                                 }`}
                               >
@@ -298,7 +298,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                     type="button"
                                     onClick={() => handleOpenFollowupPopover(lead)}
                                     title="Clique para agendar ou alterar o próximo contato"
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-all cursor-pointer ${
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium transition-colors cursor-pointer ${
                                       !followupStr
                                         ? 'bg-[#121216] hover:bg-[#222227] border border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-200'
                                         : isOverdue
@@ -345,8 +345,8 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                     className="mt-2.5 z-40 w-full bg-[#111218] border border-[#272835] rounded-2xl p-3 shadow-2xl text-left font-sans cursor-default"
                                   >
                                     <div className="flex items-center justify-between mb-2">
-                                      <span className="text-[11px] font-bold text-zinc-400 tracking-wide">
-                                        Próximo Contato
+                                      <span className="text-[11px] font-semibold text-zinc-400">
+                                        Próximo contato
                                       </span>
                                       <button
                                         type="button"
@@ -398,7 +398,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
 
                                     <div className="mt-2.5 pt-2 border-t border-[#22232e]">
                                       <label className="block text-[10px] text-zinc-400 mb-1">
-                                        Ou escolha no calendário:
+                                        Outra data
                                       </label>
                                       <div className="flex items-center gap-1.5">
                                         <input

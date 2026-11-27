@@ -814,7 +814,7 @@ export function App() {
         if (parsed.proposals && Array.isArray(parsed.proposals)) setProposals(parsed.proposals);
         if (parsed.briefings && Array.isArray(parsed.briefings)) setBriefings(parsed.briefings);
         if (parsed.settings) setSettings({ ...DEFAULT_CRM_SETTINGS, ...parsed.settings });
-        alert('Backup completo restaurado com sucesso!');
+        alert('Backup restaurado.');
       } catch {
         alert('Arquivo de backup inválido.');
       }
@@ -1109,9 +1109,9 @@ export function App() {
       itens: [
         { id: '1', titulo: 'Design Visual Exclusivo', descricao: 'Layout moderno e sob medida criado exclusivamente para a identidade da sua marca.', incluso: true },
         { id: '2', titulo: 'Copywriting Estratégico Persuasivo', descricao: 'Textos orientados a conversão e estruturados para quebrar objeções do cliente.', incluso: true },
-        { id: '3', titulo: 'Desenvolvimento Responsivo Ultra Rápido', descricao: 'Código limpo, seguro e com carregamento instantâneo em smartphones e PCs.', incluso: true },
+        { id: '3', titulo: 'Desenvolvimento Responsivo Ultra Rápido', descricao: 'Código limpo e seguro, adaptado para celular e computador.', incluso: true },
         { id: '4', titulo: 'Botão Flutuante de WhatsApp Direto', descricao: 'Chamadas para ação integradas com mensagem de contato pré-formatada.', incluso: true },
-        { id: '5', titulo: 'Otimização Técnica de SEO e Velocidade', descricao: 'Pontuação 90+ no Google PageSpeed para melhor posicionamento orgânico.', incluso: true },
+        { id: '5', titulo: 'Otimização Técnica de SEO e Velocidade', descricao: 'Imagens otimizadas e código leve para carregar rápido no celular.', incluso: true },
         { id: '6', titulo: 'Instalação de Pixel Meta & Google Analytics', descricao: 'Tags configuradas para mensurar cliques e conversões de anúncios futuros.', incluso: true }
       ],
       prazo_dias: customPrazo,
@@ -1289,7 +1289,7 @@ export function App() {
         </div>
       )}
 
-      <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#09090b] text-zinc-400 text-xs">Carregando módulo...</div>}>
+      <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#09090b] text-zinc-400 text-xs">Carregando...</div>}>
         {currentView === 'hoje' && (
           <HojeView
             leads={leads}

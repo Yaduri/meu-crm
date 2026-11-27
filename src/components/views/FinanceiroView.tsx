@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import type { Installment, MonthlyInvoice } from '../../types/crm';
 import { 
   DollarSign, 
-  TrendingUp, 
-  Clock, 
   CheckCircle2, 
   Send,
   RotateCcw
@@ -68,11 +66,8 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex items-center gap-2">
             <DollarSign size={20} className="text-emerald-400" />
-            <span>Painel Financeiro & Mensalidades (MRR)</span>
+            <span>Financeiro</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Controle de entradas de projetos e cobranças de hospedagem/manutenção com 1 clique no WhatsApp.
-          </p>
         </div>
 
         {/* Alternador de Abas */}
@@ -97,7 +92,7 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
-            Implantações (Entradas/Saldo)
+            Implantações
           </button>
         </div>
       </header>
@@ -108,71 +103,64 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
           <>
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4">
               <div className="text-[11px] text-zinc-400 font-medium flex items-center justify-between">
-                <span>MRR Total Ativo</span>
-                <TrendingUp size={14} className="text-emerald-400" />
+                <span>MRR ativo</span>
               </div>
-              <div className="text-xl font-bold font-mono text-zinc-100 mt-1">
+              <div className="text-lg font-semibold font-mono text-zinc-100 mt-1">
                 R$ {totalMRR.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
-              <div className="text-[11px] text-zinc-400 mt-1">Receita recorrente contratada</div>
             </div>
 
             <div className="bg-[#121215] border border-emerald-500/30 rounded-2xl p-4">
               <div className="text-[11px] text-emerald-400 font-semibold flex items-center justify-between">
-                <span>Recebido Este Mês</span>
-                <CheckCircle2 size={14} className="text-emerald-400" />
+                <span>Recebido este mês</span>
               </div>
-              <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
+              <div className="text-lg font-semibold font-mono text-emerald-400 mt-1">
                 R$ {mrrRecebido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
-              <div className="text-[11px] text-zinc-400 mt-1">Já quitado pelos clientes</div>
             </div>
 
             <div className="bg-[#121215] border border-amber-500/30 rounded-2xl p-4">
               <div className="text-[11px] text-amber-400 font-medium flex items-center justify-between">
-                <span>A Receber / Pendente</span>
-                <Clock size={14} className="text-amber-400" />
+                <span>A receber</span>
               </div>
-              <div className="text-xl font-bold font-mono text-amber-300 mt-1">
+              <div className="text-3xl font-bold font-mono text-amber-300 mt-1">
                 R$ {mrrPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
-              <div className="text-[11px] text-zinc-400 mt-1">Vencendo nos próximos dias</div>
             </div>
 
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4">
-              <div className="text-[11px] text-zinc-400 font-medium">Assinaturas Ativas</div>
-              <div className="text-xl font-bold font-mono text-zinc-100 mt-1">
+              <div className="text-[11px] text-zinc-400 font-medium">Assinaturas ativas</div>
+              <div className="text-lg font-semibold font-mono text-zinc-100 mt-1">
                 {invoices.length} clientes
               </div>
-              <div className="text-[11px] text-zinc-400 mt-1">Hospedagem & suporte</div>
             </div>
           </>
         ) : (
           <>
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4">
-              <div className="text-[11px] text-zinc-400 font-medium">Total de Implantações</div>
-              <div className="text-xl font-bold font-mono text-zinc-100 mt-1">
+              <div className="text-[11px] text-zinc-400 font-medium">Total de implantações</div>
+              <div className="text-lg font-semibold font-mono text-zinc-100 mt-1">
                 R$ {totalImplantacao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
             </div>
 
             <div className="bg-[#121215] border border-emerald-500/30 rounded-2xl p-4">
-              <div className="text-[11px] text-emerald-400 font-semibold">Total Recebido (Entradas)</div>
-              <div className="text-xl font-bold font-mono text-emerald-400 mt-1">
+              <div className="text-[11px] text-emerald-400 font-semibold">Recebido</div>
+              <div className="text-lg font-semibold font-mono text-emerald-400 mt-1">
                 R$ {implantacaoRecebida.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
             </div>
 
             <div className="bg-[#121215] border border-amber-500/30 rounded-2xl p-4">
-              <div className="text-[11px] text-amber-400 font-medium">A Receber (Na Entrega)</div>
-              <div className="text-xl font-bold font-mono text-amber-300 mt-1">
+              <div className="text-[11px] text-amber-400 font-medium">A receber</div>
+              <div className="text-3xl font-bold font-mono text-amber-300 mt-1">
                 R$ {implantacaoPendente.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
               </div>
             </div>
 
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4">
-              <div className="text-[11px] text-zinc-400 font-medium">Parcelas Cadastradas</div>
-              <div className="text-xl font-bold font-mono text-zinc-100 mt-1">
+              <div className="text-[11px] text-zinc-400 font-medium">Parcelas</div>
+              <div className="text-lg font-semibold font-mono text-zinc-100 mt-1">
                 {installments.length} parcelas
               </div>
             </div>
@@ -186,9 +174,9 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
           {activeTab === 'mensalidades' ? (
             invoices.length === 0 ? (
               <div className="p-10 sm:p-12 text-center text-zinc-400 text-xs space-y-2">
-                <p className="font-semibold text-zinc-200 text-sm">Nenhuma mensalidade registrada ainda</p>
+                <p className="font-semibold text-zinc-200 text-sm">Nenhuma mensalidade</p>
                 <p className="max-w-md mx-auto text-zinc-400">
-                  As faturas mensais de hospedagem e suporte são geradas automaticamente assim que um projeto tem seu site entregue e entra na etapa "No ar / Entregue".
+                  As mensalidades aparecem quando um projeto vai para a etapa No ar / Entregue.
                 </p>
               </div>
             ) : (
@@ -200,7 +188,7 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                     <th className="py-3 px-4">Vencimento</th>
                     <th className="py-3 px-4 text-right">Valor</th>
                     <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Ação Rápida</th>
+                    <th className="py-3 px-4 text-right">Ação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1e1e24] text-zinc-300">
@@ -231,13 +219,14 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleToggleInvoiceWithUndo(inv)}
-                            className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                            title={inv.pago ? 'Reabrir mensalidade' : 'Marcar como paga'}
+                            className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                               inv.pago
                                 ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                                 : 'bg-zinc-800 text-zinc-300 hover:text-zinc-100 border border-zinc-700'
                             }`}
                           >
-                            {inv.pago ? '✓ Pago' : 'Pendente (Clique p/ Quitar)'}
+                            {inv.pago ? 'Pago' : 'Pendente'}
                           </button>
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -248,7 +237,7 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                               className="min-h-[34px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <Send size={12} />
-                              <span>Cobrar PIX no Zap</span>
+                              <span>Cobrar Pix</span>
                             </button>
                           )}
                         </td>
@@ -261,9 +250,9 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
           ) : (
             installments.length === 0 ? (
               <div className="p-10 sm:p-12 text-center text-zinc-400 text-xs space-y-2">
-                <p className="font-semibold text-zinc-200 text-sm">Nenhuma parcela de implantação cadastrada</p>
+                <p className="font-semibold text-zinc-200 text-sm">Nenhuma parcela</p>
                 <p className="max-w-md mx-auto text-zinc-400">
-                  Quando você fecha uma venda no funil de prospecção, as parcelas de entrada (50% no início) e entrega (50% no término) são criadas automaticamente aqui para controle financeiro.
+                  As parcelas de entrada e entrega aparecem quando você fecha uma venda.
                 </p>
               </div>
             ) : (
@@ -271,11 +260,11 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                 <thead className="bg-[#16161b] text-zinc-300 font-semibold text-[11px] border-b border-[#27272a]">
                   <tr>
                     <th className="py-3 px-4">Cliente</th>
-                    <th className="py-3 px-4">Parcela / Descrição</th>
+                    <th className="py-3 px-4">Parcela</th>
                     <th className="py-3 px-4">Vencimento</th>
                     <th className="py-3 px-4 text-right">Valor</th>
                     <th className="py-3 px-4 text-center">Situação</th>
-                    <th className="py-3 px-4 text-right">Ação Rápida</th>
+                    <th className="py-3 px-4 text-right">Ação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1e1e24] text-zinc-300">
@@ -297,13 +286,14 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleInstallmentWithUndo(inst)}
-                          className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          title={inst.pago ? 'Reabrir parcela' : 'Marcar como recebida'}
+                          className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                             inst.pago
                               ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                               : 'bg-zinc-800 text-zinc-300 hover:text-zinc-100 border border-zinc-700'
                           }`}
                         >
-                          {inst.pago ? '✓ Recebido' : 'Pendente (Clique p/ Quitar)'}
+                          {inst.pago ? 'Recebido' : 'Pendente'}
                         </button>
                       </td>
                       <td className="py-3 px-4 text-right">
@@ -314,7 +304,7 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
                             className="min-h-[34px] text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Send size={12} />
-                            <span>Cobrar PIX no Zap</span>
+                            <span>Cobrar Pix</span>
                           </button>
                         )}
                       </td>

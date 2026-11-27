@@ -126,14 +126,11 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
       <header className="px-4 sm:px-8 py-4 border-b border-[#27272a] bg-[#0d0d10] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex flex-wrap items-center gap-2">
-            <span>Pipeline de Prospecção</span>
+            <span>Prospecção</span>
             <span className="text-xs font-normal text-zinc-300 bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50 font-mono">
               {filteredLeads.length} de {leads.length} leads
             </span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Gerencie contatos frios, envio de prévias, propostas e negociações ativas.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -170,7 +167,7 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
             type="button"
             onClick={() => setShowMineradorModal(true)}
             className="min-h-[38px] flex items-center gap-1.5 bg-[#18181b] hover:bg-[#222227] border border-[#27272a] hover:border-zinc-600 text-zinc-100 text-xs font-semibold py-2 px-3.5 rounded-xl transition-colors cursor-pointer"
-            title="Buscar empresas ativas no CNPJ (Fichário) e Google Maps para prospecção"
+            title="Buscar empresas ativas por CNPJ e no Google Maps"
           >
             <Sparkles size={14} className="text-zinc-400" />
             <span>Minerar empresas</span>
@@ -182,7 +179,7 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
             className="min-h-[38px] flex items-center gap-1.5 bg-[#1f1f25] hover:bg-[#282830] border border-[#2e2e38] text-zinc-200 hover:text-white text-xs font-semibold py-2 px-3.5 rounded-xl transition-colors shadow-sm cursor-pointer"
           >
             <Plus size={15} />
-            <span>Novo Lead</span>
+            <span>Novo lead</span>
           </button>
         </div>
       </header>
@@ -195,9 +192,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('todos')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'todos'
-                ? 'bg-white text-zinc-950 shadow-md shadow-white/10 ring-1 ring-white'
+                ? 'bg-white text-zinc-950 ring-1 ring-white'
                 : 'bg-[#141418] text-zinc-300 hover:text-zinc-100 hover:bg-[#18181d] border border-[#27272a]'
             }`}
           >
@@ -214,9 +211,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('hoje')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'hoje'
-                ? 'bg-sky-500 text-white shadow-md shadow-sky-500/25 ring-1 ring-sky-400'
+                ? 'bg-sky-500 text-white ring-1 ring-sky-400'
                 : 'bg-[#141418] text-sky-400 hover:bg-sky-500/10 border border-sky-500/30'
             }`}
           >
@@ -235,9 +232,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('atrasado')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'atrasado'
-                ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25 ring-1 ring-rose-500'
+                ? 'bg-rose-600 text-white ring-1 ring-rose-500'
                 : 'bg-[#141418] text-rose-400 hover:bg-rose-500/10 border border-rose-500/30'
             }`}
           >
@@ -254,9 +251,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('negociacao')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'negociacao'
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25 ring-1 ring-purple-500'
+                ? 'bg-purple-600 text-white ring-1 ring-purple-500'
                 : 'bg-[#141418] text-purple-400 hover:bg-purple-500/10 border border-purple-500/30'
             }`}
           >
@@ -273,9 +270,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('abordar')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'abordar'
-                ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/25 ring-1 ring-emerald-500'
+                ? 'bg-emerald-600 text-white ring-1 ring-emerald-500'
                 : 'bg-[#141418] text-emerald-400 hover:bg-emerald-500/10 border border-emerald-500/30'
             }`}
           >
@@ -292,9 +289,9 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
           <button
             type="button"
             onClick={() => setFilterPill('n8n')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'n8n'
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25 ring-1 ring-indigo-500'
+                ? 'bg-indigo-600 text-white ring-1 ring-indigo-500'
                 : 'bg-[#141418] text-indigo-400 hover:bg-indigo-500/10 border border-indigo-500/30'
             }`}
           >
@@ -314,14 +311,14 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
               setFilterPill('triagem');
               setViewMode('tabela');
             }}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
+            className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
               filterPill === 'triagem'
-                ? 'bg-teal-600 text-white shadow-md shadow-teal-600/25 ring-1 ring-teal-500'
+                ? 'bg-teal-600 text-white ring-1 ring-teal-500'
                 : countMinerados > 0
                   ? 'bg-teal-950/40 text-teal-300 hover:bg-teal-900/40 border border-teal-500/50'
                   : 'bg-[#141418] text-teal-400 hover:bg-teal-500/10 border border-teal-500/30'
             }`}
-            title="Quarentena de leads minerados por IA aguardando aprovação humana"
+            title="Leads minerados aguardando aprovação"
           >
             <Sparkles size={13} className={filterPill === 'triagem' ? 'text-white' : 'text-teal-400'} />
             <span>Triagem</span>
@@ -346,7 +343,7 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por nome, nicho, WhatsApp ou origem..."
-              className="w-full bg-[#121215] border border-[#27272a] rounded-xl pl-10 pr-9 py-2 text-xs text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-all"
+              className="w-full bg-[#121215] border border-[#27272a] rounded-xl pl-10 pr-9 py-2 text-xs text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors"
             />
             {searchQuery && (
               <button
@@ -366,14 +363,14 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
             <div className="relative min-w-[240px]">
               <Globe size={14} className={`absolute left-3 top-2.5 pointer-events-none ${selectedPresenca !== 'todos' ? 'text-emerald-400' : 'text-zinc-400'}`} />
               <select
-                aria-label="Filtrar por Presença Digital"
+                aria-label="Filtrar por presença digital"
                 value={selectedPresenca}
                 onChange={(e) => {
                   setSelectedPresenca(e.target.value);
                 }}
-                className={`w-full min-h-[38px] bg-[#121215] border text-xs font-medium rounded-xl pl-9 pr-8 py-2 focus:outline-hidden focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-all cursor-pointer appearance-none ${
+                className={`w-full min-h-[38px] bg-[#121215] border text-xs font-medium rounded-xl pl-9 pr-8 py-2 focus:outline-hidden focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors cursor-pointer appearance-none ${
                   selectedPresenca !== 'todos'
-                    ? 'border-emerald-500/60 text-emerald-300 bg-emerald-500/10 shadow-sm shadow-emerald-500/10'
+                    ? 'border-emerald-500/60 text-emerald-300 bg-emerald-500/10'
                     : 'border-[#27272a] text-zinc-300 hover:border-[#3f3f46]'
                 }`}
               >

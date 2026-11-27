@@ -235,7 +235,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-[#27272a] flex items-center justify-between bg-[#141418]">
           <h2 id="lead-modal-title" className="text-base font-bold text-zinc-100">
-            {initialLead?.nome ? 'Editar Cliente / Lead' : 'Novo Lead para Prospecção'}
+            {initialLead?.nome ? 'Editar lead' : 'Novo lead'}
           </h2>
           <button
             type="button"
@@ -258,12 +258,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ClipboardPaste size={14} className="text-emerald-400 shrink-0" />
-                <div>
-                  <span className="font-semibold text-zinc-100">Cadastro Mágico via Google Maps / Instagram (IA)</span>
-                  <span className="text-[11px] text-zinc-400 block">
-                    Cole o bloco de texto copiado do Google Maps ou da bio do Instagram e preencha tudo em 1 clique.
-                  </span>
-                </div>
+                <span className="font-semibold text-zinc-100">Colar dados do Google Maps ou Instagram</span>
               </div>
               <button
                 type="button"
@@ -271,7 +266,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                 className="min-h-[32px] px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Sparkles size={12} />
-                <span>{showMagicPaste ? 'Fechar' : 'Colar Texto Bruto'}</span>
+                <span>{showMagicPaste ? 'Fechar' : 'Colar texto'}</span>
               </button>
             </div>
 
@@ -292,7 +287,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                     className="min-h-[34px] px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {magicLoading ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                    <span>Extrair e Preencher com IA</span>
+                    <span>Preencher com IA</span>
                   </button>
                 </div>
               </div>
@@ -303,14 +298,14 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-300 flex items-center gap-2">
               <AlertCircle size={16} className="shrink-0" />
               <span>
-                <strong>Atenção:</strong> Já existe um lead cadastrado com este WhatsApp: <strong>{duplicateLead.nome}</strong> ({duplicateLead.nicho}).
+                Já existe um lead com este WhatsApp: <strong>{duplicateLead.nome}</strong> ({duplicateLead.nicho}).
               </span>
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Nome do Cliente / Empresa *</label>
+              <label className="block text-zinc-300 font-medium mb-1">Nome do cliente ou empresa *</label>
               <input
                 type="text"
                 required
@@ -373,7 +368,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Origem do Lead</label>
+              <label className="block text-zinc-300 font-medium mb-1">Origem</label>
               <select
                 value={origem}
                 onChange={(e) => setOrigem(e.target.value as LeadOrigem)}
@@ -382,7 +377,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                 <option value="Google Maps">Google Maps</option>
                 <option value="Instagram">Instagram</option>
                 <option value="Indicação">Indicação</option>
-                <option value="Scraper">Scraper / Lista</option>
+                <option value="Scraper">Scraper / lista</option>
                 <option value="Outro">Outro</option>
               </select>
             </div>
@@ -390,7 +385,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Presença Digital Atual</label>
+              <label className="block text-zinc-300 font-medium mb-1">Presença digital</label>
               <select
                 value={presencaDigital}
                 onChange={(e) => setPresencaDigital(e.target.value as PresencaDigital)}
@@ -405,7 +400,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Site Atual (se houver)</label>
+              <label className="block text-zinc-300 font-medium mb-1">Site atual</label>
               <input
                 type="text"
                 value={siteAtual}
@@ -417,7 +412,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-zinc-300 font-medium mb-1">Perfil Google Meu Negócio / Maps</label>
+            <label className="block text-zinc-300 font-medium mb-1">Google Meu Negócio / Maps</label>
             <input
               type="url"
               value={googleUrl}
@@ -430,30 +425,30 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           {/* Canal de Prospecção (N8N vs Manual) */}
           <div className="p-3 bg-[#16161a] border border-[#27272a] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <label className="block text-zinc-300 font-medium text-xs mb-0.5">Canal de Prospecção</label>
+              <label className="block text-zinc-300 font-medium text-xs mb-0.5">Canal</label>
               <p className="text-[11px] text-zinc-400">
                 {enviadoN8n
-                  ? 'Este lead foi enviado para automação pelo N8N.'
-                  : 'Prospecção manual direta (feita por você, sem robô).'}
+                  ? 'Enviado para a automação do N8N.'
+                  : 'Contato manual.'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setEnviadoN8n(!enviadoN8n)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer whitespace-nowrap self-start sm:self-center ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 border transition-colors cursor-pointer whitespace-nowrap self-start sm:self-center ${
                 enviadoN8n
                   ? 'bg-indigo-600/20 text-indigo-300 border-indigo-500/50 hover:bg-indigo-600/30'
                   : 'bg-zinc-800 text-zinc-300 border-zinc-700 hover:bg-zinc-700'
               }`}
             >
               {enviadoN8n ? <Bot size={15} className="text-indigo-400" /> : <User size={15} className="text-zinc-400" />}
-              <span>{enviadoN8n ? '🤖 Automação N8N' : '👤 Contato Manual'}</span>
+              <span>{enviadoN8n ? 'Automação N8N' : 'Contato manual'}</span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Status Inicial</label>
+              <label className="block text-zinc-300 font-medium mb-1">Status</label>
               <select
                 value={statusId}
                 onChange={(e) => setStatusId(e.target.value)}
@@ -492,13 +487,13 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-[#16161a] border border-[#27272a] rounded-xl">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-zinc-300 font-medium">Data do Último Contato</label>
+                <label className="block text-zinc-300 font-medium">Último contato</label>
                 <button
                   type="button"
                   onClick={() => setUltimoContato(new Date().toISOString().slice(0, 10))}
                   className="text-[11px] text-emerald-400 hover:text-emerald-300 font-medium cursor-pointer"
                 >
-                  Marcar Hoje
+                  Marcar hoje
                 </button>
               </div>
               <input
@@ -511,7 +506,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-1 mb-1">
-                <label className="block text-zinc-300 font-medium">Próximo Contato (Follow-up)</label>
+                <label className="block text-zinc-300 font-medium">Próximo contato</label>
                 <div className="flex items-center gap-1">
                   {[
                     { label: 'Hoje', days: 0 },
@@ -551,7 +546,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Link do Site de Demonstração (Demo / Modelo)</label>
+              <label className="block text-zinc-300 font-medium mb-1">Link do site demo</label>
               <input
                 type="url"
                 value={linkPrevia}
@@ -562,7 +557,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-zinc-300 font-medium mb-1">Link da Proposta Comercial</label>
+              <label className="block text-zinc-300 font-medium mb-1">Link da proposta</label>
               <input
                 type="url"
                 value={linkProposta}
@@ -575,27 +570,27 @@ export const LeadModal: React.FC<LeadModalProps> = ({
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label className="block text-zinc-300 font-medium">Mensagem a Mandar no WhatsApp</label>
+              <label className="block text-zinc-300 font-medium">Mensagem para o WhatsApp</label>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={!!aiLoadingIntent}
                   onClick={() => handleGenerateLeadMsgAI('primeiro_contato_duvida')}
-                  title="Opção 2: Abordagem de Dúvida Natural (Catálogo de Serviços / Fotos)"
+                  title="Abordagem de dúvida natural: catálogo de serviços, fotos"
                   className="px-2 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {aiLoadingIntent === 'primeiro_contato_duvida' ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                  <span>1º Contato (Dúvida)</span>
+                  <span>1º contato (dúvida)</span>
                 </button>
                 <button
                   type="button"
                   disabled={!!aiLoadingIntent}
                   onClick={() => handleGenerateLeadMsgAI('primeiro_contato_google')}
-                  title="Opção 3: Abordagem Google Maps (Elogio a Avaliações & Botão de Site Oficial)"
+                  title="Abordagem pelo Google Maps: elogia as avaliações e sugere o botão de site oficial"
                   className="px-2 py-1 rounded-md bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 text-sky-300 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {aiLoadingIntent === 'primeiro_contato_google' ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                  <span>1º Contato (Google)</span>
+                  <span>1º contato (Google Maps)</span>
                 </button>
                 <button
                   type="button"
@@ -604,7 +599,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   className="px-2 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {aiLoadingIntent === 'envio_previa' ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                  <span>Demo IA</span>
+                  <span>Site demo</span>
                 </button>
                 <button
                   type="button"
@@ -613,7 +608,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   className="px-2 py-1 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {aiLoadingIntent === 'followup_resgate' ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                  <span>Follow-up IA</span>
+                  <span>Follow-up</span>
                 </button>
               </div>
             </div>
@@ -636,7 +631,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                             scriptViewMode === 'steps' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
                           }`}
                         >
-                          Ver em Etapas
+                          Etapas
                         </button>
                         <button
                           type="button"
@@ -645,7 +640,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                             scriptViewMode === 'raw' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
                           }`}
                         >
-                          Editar Texto
+                          Editar
                         </button>
                       </div>
                     </div>
@@ -713,7 +708,6 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                         rows={5}
                         value={msgAMandar}
                         onChange={(e) => setMsgAMandar(e.target.value)}
-                        placeholder="Script personalizado para abordagem ou follow-up..."
                         className="w-full bg-[#18181b] border border-[#27272a] rounded-lg p-2.5 text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500"
                       />
                     )}
@@ -726,7 +720,6 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   rows={3}
                   value={msgAMandar}
                   onChange={(e) => setMsgAMandar(e.target.value)}
-                  placeholder="Script personalizado para abordagem ou follow-up..."
                   className="w-full bg-[#18181b] border border-[#27272a] rounded-lg p-2.5 text-zinc-100 placeholder:text-zinc-400 focus:outline-hidden focus:border-emerald-500"
                 />
               );
@@ -734,7 +727,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-zinc-300 font-medium mb-1">Observações Internas</label>
+            <label className="block text-zinc-300 font-medium mb-1">Observações</label>
             <textarea
               rows={2}
               value={observacoes}
@@ -773,7 +766,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   className="min-h-[38px] px-3 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <FileText size={14} />
-                  <span>Gerar Proposta (/p/)</span>
+                  <span>Gerar proposta</span>
                 </button>
               )}
             </div>
@@ -790,7 +783,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                 type="submit"
                 className="min-h-[38px] px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors cursor-pointer"
               >
-                {initialLead?.nome ? 'Salvar Alterações' : 'Cadastrar Lead'}
+                {initialLead?.nome ? 'Salvar alterações' : 'Cadastrar lead'}
               </button>
             </div>
           </div>

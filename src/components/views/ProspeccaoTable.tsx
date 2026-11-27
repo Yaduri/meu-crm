@@ -370,7 +370,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
           }
         }
 
-        alert(`🚀 ${leadsRevisados.length} leads enviados para o fluxo do N8N com sucesso!`);
+        alert(`${leadsRevisados.length} leads enviados para o N8N.`);
         setSelectedIds(new Set());
       } else {
         throw new Error(json.error || 'Erro ao enviar para o N8N. Verifique o túnel.');
@@ -416,7 +416,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAprovarMinerados(false)}
-                  className="min-h-[32px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 font-semibold text-xs cursor-pointer shadow-sm shadow-emerald-600/30"
+                  className="min-h-[32px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 font-semibold text-xs cursor-pointer"
                   title="Aprovar leads selecionados e mover para a fila de abordagem manual"
                 >
                   <CheckCheck size={13} />
@@ -445,7 +445,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                   }}
                   className="min-h-[32px] bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
                 >
-                  <option value="" disabled>Mudar Status em Lote...</option>
+                  <option value="" disabled>Mudar status em lote</option>
                   {DEFAULT_STATUSES.map(s => (
                     <option key={s.id} value={s.id}>{s.label}</option>
                   ))}
@@ -475,7 +475,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                   className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-zinc-200 flex items-center gap-1 cursor-pointer"
                 >
                   <DollarSign size={12} className="text-emerald-400" />
-                  <span>Definir Valor</span>
+                  <span>Definir valor</span>
                 </button>
 
                 <button
@@ -506,14 +506,9 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
       {/* Triagem Quarentena Banner */}
       {isTriagemView && (
         <div className="px-4 sm:px-6 py-2.5 bg-teal-950/40 border-b border-teal-500/30 flex flex-wrap items-center justify-between gap-3 text-xs text-teal-200 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="p-1 rounded-md bg-teal-500/20 text-teal-300">
-              <Sparkles size={14} />
-            </span>
-            <span>
-              <strong>Fila de Triagem de Mineração:</strong> Estes leads foram capturados pelo Agente e estão em quarentena. Revise os dados e sócios, selecione e aprove para o pipeline oficial ou envie para o N8N.
-            </span>
-          </div>
+          <span>
+            Revise os dados e aprove para a prospecção ou envie para o N8N.
+          </span>
           <div className="text-[11px] text-teal-300 font-mono bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/30">
             {filteredLeads.length} {filteredLeads.length === 1 ? 'lead aguardando' : 'leads aguardando'}
           </div>
@@ -563,8 +558,8 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
             className="min-h-[34px] bg-[#18181b] border border-[#27272a] rounded-lg px-2.5 py-1.5 text-xs text-zinc-300 focus:outline-hidden focus:border-emerald-500 cursor-pointer"
           >
             <option value="todos">Todos os canais</option>
-            <option value="n8n">🤖 Automação N8N</option>
-            <option value="manual">👤 Contato Manual</option>
+            <option value="n8n">Automação N8N</option>
+            <option value="manual">Contato manual</option>
           </select>
         </div>
 
@@ -592,7 +587,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                 className="py-3 px-3 min-w-[232px] cursor-pointer hover:bg-[#18181d] hover:text-zinc-100 transition-colors group"
               >
                 <div className="flex items-center gap-1.5">
-                  <span className={sortField === 'nome' ? 'text-emerald-400' : ''}>Cliente / Nome</span>
+                  <span className={sortField === 'nome' ? 'text-emerald-400' : ''}>Cliente</span>
                   {renderSortIcon('nome')}
                 </div>
               </th>
@@ -875,7 +870,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                       type="button"
                       onClick={() => handleOpenFollowupPopover(lead)}
                       title="Clique para agendar ou alterar o próximo contato"
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                         !followupStr
                           ? 'bg-[#18181b] hover:bg-[#222227] border border-dashed border-zinc-700 text-zinc-400 hover:text-zinc-200'
                           : isOverdue
@@ -912,8 +907,8 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                         className="absolute right-4 top-11 z-40 w-64 bg-[#111218] border border-[#272835] rounded-2xl p-3.5 shadow-2xl text-left font-sans"
                       >
                         <div className="flex items-center justify-between mb-2.5">
-                          <span className="text-[11px] font-bold text-zinc-400 tracking-wide">
-                            Próximo Contato
+                          <span className="text-[11px] font-semibold text-zinc-400">
+                            Próximo contato
                           </span>
                           <button
                             type="button"
@@ -965,7 +960,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
 
                         <div className="mt-3 pt-2.5 border-t border-[#22232e]">
                           <label className="block text-[11px] text-zinc-400 mb-1.5">
-                            Ou escolha no calendário:
+                            Outra data
                           </label>
                           <div className="flex items-center gap-1.5">
                             <input

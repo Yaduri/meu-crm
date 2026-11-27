@@ -9,7 +9,6 @@ import {
   Smartphone, 
   DollarSign, 
   Database,
-  ShieldCheck,
   Bot,
   Copy
 } from 'lucide-react';
@@ -55,12 +54,12 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
       });
       const data = await res.json();
       if (data.ok) {
-        setTestN8nResult({ ok: true, message: '✅ ' + (data.message || 'Webhook conectado com sucesso!') });
+        setTestN8nResult({ ok: true, message: data.message || 'Webhook conectado.' });
       } else {
-        setTestN8nResult({ ok: false, message: '❌ ' + (data.error || 'Falha ao conectar no webhook do N8N.') });
+        setTestN8nResult({ ok: false, message: data.error || 'Falha ao conectar no webhook do N8N.' });
       }
     } catch {
-      setTestN8nResult({ ok: false, message: '❌ Erro de rede ao testar webhook do N8N.' });
+      setTestN8nResult({ ok: false, message: 'Erro de rede ao testar o webhook do N8N.' });
     } finally {
       setTestingN8n(false);
     }
@@ -127,11 +126,8 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex items-center gap-2">
             <Settings size={20} className="text-emerald-400" />
-            <span>Configurações do Sistema</span>
+            <span>Configurações</span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Personalize sua Chave Pix, WhatsApp de atendimento, valores padrão e faça backups completos da operação.
-          </p>
         </div>
       </header>
 
@@ -143,12 +139,12 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-zinc-100 border-b border-[#27272a] pb-3">
                 <KeyRound size={16} className="text-emerald-400" />
-                <span>Dados de Cobrança & Atendimento</span>
+                <span>Cobrança e atendimento</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Seu Nome / Marca</label>
+                  <label className="block text-zinc-300 font-medium mb-1">Nome ou marca</label>
                   <input
                     type="text"
                     value={formData.nomeProfissional}
@@ -160,7 +156,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
 
                 <div>
                   <label className="block text-zinc-300 font-medium mb-1">
-                    Seu WhatsApp Oficial (com DDI 55)
+                    WhatsApp (com DDI 55)
                   </label>
                   <div className="relative">
                     <Smartphone size={14} className="absolute left-3 top-2.5 text-zinc-400" />
@@ -173,13 +169,13 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                     />
                   </div>
                   <span className="text-[11px] text-zinc-400 mt-1 block">
-                    Usado no botão "Aceitar Proposta" das páginas públicas.
+                    Usado no botão "Aceitar proposta" das páginas públicas.
                   </span>
                 </div>
 
                 <div>
                   <label className="block text-zinc-300 font-medium mb-1">
-                    Sua Chave Pix (Para Cobranças)
+                    Chave Pix
                   </label>
                   <input
                     type="text"
@@ -189,7 +185,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                     className="w-full bg-[#18181b] border border-[#27272a] rounded-xl px-3 py-2 text-emerald-400 placeholder:text-zinc-400 font-mono focus:outline-hidden focus:border-emerald-500"
                   />
                   <span className="text-[11px] text-zinc-400 mt-1 block">
-                    Inserida automaticamente nos lembretes de mensalidade via WhatsApp.
+                    Vai nos lembretes de mensalidade pelo WhatsApp.
                   </span>
                 </div>
               </div>
@@ -199,12 +195,12 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             <div className="bg-[#121215] border border-[#27272a] rounded-2xl p-4 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-sm font-bold text-zinc-100 border-b border-[#27272a] pb-3">
                 <DollarSign size={16} className="text-emerald-400" />
-                <span>Valores Padrão de Novos Negócios</span>
+                <span>Valores padrão</span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Implantação Padrão (R$)</label>
+                  <label className="block text-zinc-300 font-medium mb-1">Implantação (R$)</label>
                   <input
                     type="number"
                     step="50"
@@ -215,7 +211,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Mensalidade MRR Padrão (R$)</label>
+                  <label className="block text-zinc-300 font-medium mb-1">Mensalidade (R$)</label>
                   <input
                     type="number"
                     step="5"
@@ -226,7 +222,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-medium mb-1">Dia de Vencimento Padrão</label>
+                  <label className="block text-zinc-300 font-medium mb-1">Dia de vencimento</label>
                   <input
                     type="number"
                     min="1"
@@ -242,17 +238,14 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
               <div className="pt-4 border-t border-[#27272a] space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold text-zinc-100">
                   <Bot size={16} className="text-indigo-400" />
-                  <span>Integração N8N & Automação WhatsApp</span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-normal">
-                    Sincronização Bidirecional
-                  </span>
+                  <span>Integração N8N</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="block text-zinc-300 font-medium">
-                        URL do Webhook do N8N (Disparo de Leads)
+                        Webhook do N8N (envio de leads)
                       </label>
                       <button
                         type="button"
@@ -260,7 +253,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                         onClick={handleTestN8n}
                         className="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {testingN8n ? 'Testando...' : 'Testar Conexão'}
+                        {testingN8n ? 'Testando...' : 'Testar conexão'}
                       </button>
                     </div>
                     <input
@@ -271,7 +264,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                       className="w-full bg-[#18181b] border border-[#27272a] rounded-xl px-3 py-2 text-zinc-100 text-xs font-mono focus:outline-hidden focus:border-indigo-500"
                     />
                     <span className="text-[11px] text-zinc-500 mt-1 block">
-                      Ao clicar em "Enviar N8N", o CRM posta os leads diretamente aqui.
+                      O botão "Enviar N8N" manda os leads para esta URL.
                     </span>
 
                     {testN8nResult && (
@@ -283,7 +276,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
 
                   <div>
                     <label className="block text-zinc-300 font-medium mb-1">
-                      Webhook de Retorno do CRM (Para nós do N8N)
+                      Webhook de retorno do CRM
                     </label>
                     <div className="flex items-center gap-2">
                       <input
@@ -296,7 +289,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText('https://crm.yagoduarte.com.br/api/prospeccao/webhook-n8n');
-                          alert('URL do Webhook copiada para a área de transferência!');
+                          alert('URL do webhook copiada.');
                         }}
                         className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-xl border border-zinc-700 transition-colors flex items-center gap-1 cursor-pointer shrink-0"
                         title="Copiar URL"
@@ -316,7 +309,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                 {savedFeedback ? (
                   <div className="text-xs text-emerald-400 flex items-center gap-1.5 font-medium">
                     <CheckCircle2 size={15} />
-                    <span>Configurações salvas com sucesso!</span>
+                    <span>Configurações salvas</span>
                   </div>
                 ) : (
                   <div />
@@ -327,7 +320,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                   className="min-h-[40px] px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
                 >
                   <Save size={14} />
-                  <span>Salvar Configurações</span>
+                  <span>Salvar configurações</span>
                 </button>
               </div>
             </div>
@@ -338,7 +331,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272a] pb-3">
               <div className="flex items-center gap-2 text-sm font-bold text-zinc-100">
                 <Database size={16} className="text-emerald-400" />
-                <span>Backup Completo do Sistema (JSON)</span>
+                <span>Backup (JSON)</span>
               </div>
               <span className="text-[11px] text-zinc-400 font-mono">
                 {counts.leads} leads · {counts.projects} projetos · {counts.invoices} mensalidades
@@ -346,7 +339,7 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             </div>
 
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Exporte um arquivo único <code>.json</code> contendo todos os seus leads, projetos, checklists, histórico financeiro, propostas e configurações, ou restaure um backup salvo anteriormente.
+              Leads, projetos, checklists, financeiro, propostas e configurações em um arquivo <code>.json</code>.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -356,12 +349,12 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
                 className="min-h-[40px] px-4 py-2.5 bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-zinc-200 font-semibold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Download size={14} className="text-emerald-400" />
-                <span>Baixar Backup Completo (.JSON)</span>
+                <span>Baixar backup</span>
               </button>
 
               <label className="min-h-[40px] px-4 py-2.5 bg-[#18181b] hover:bg-[#27272a] border border-[#27272a] text-zinc-200 font-semibold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer">
                 <Upload size={14} className="text-sky-400" />
-                <span>Restaurar Backup (.JSON)</span>
+                <span>Restaurar backup</span>
                 <input
                   type="file"
                   accept=".json"
@@ -377,17 +370,17 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272a] pb-3">
               <div className="flex items-center gap-2 text-sm font-bold text-zinc-100">
                 <Upload size={16} className="text-emerald-400" />
-                <span>Arquivos na Nuvem (Logos, Contratos & Comprovantes)</span>
+                <span>Arquivos na nuvem</span>
               </div>
               <label className="min-h-[36px] inline-flex items-center px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors">
-                <span>{uploadingCloud ? 'Enviando...' : '+ Enviar Arquivo'}</span>
+                <span>{uploadingCloud ? 'Enviando...' : 'Enviar arquivo'}</span>
                 <input type="file" onChange={handleCloudUpload} disabled={uploadingCloud} className="hidden" />
               </label>
             </div>
 
             {cloudFiles.length === 0 ? (
               <div className="text-xs text-zinc-400 py-4 text-center">
-                Nenhum arquivo salvo na nuvem ainda. Os arquivos anexados nos briefings ou enviados aqui ficam disponíveis em qualquer dispositivo.
+                Nenhum arquivo. Os anexos dos briefings também aparecem aqui.
               </div>
             ) : (
               <div className="divide-y divide-[#1e1e24] text-xs">
@@ -421,20 +414,12 @@ export const ConfiguracoesView: React.FC<ConfiguracoesViewProps> = ({
 
           {/* Status de Segurança Cloudflare */}
           <div className="bg-emerald-950/15 border border-emerald-500/25 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <div className="text-xs font-bold text-zinc-100">Ambiente Protegido · Cloudflare Zero Trust</div>
-                <div className="text-[11px] text-zinc-400 mt-0.5">
-                  Domínio oficial <strong>crm.yagoduarte.com.br</strong> com autenticação de acesso ativa.
-                </div>
+            <div>
+              <div className="text-xs font-bold text-zinc-100">Cloudflare Zero Trust</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5">
+                Domínio oficial <strong>crm.yagoduarte.com.br</strong> com autenticação de acesso ativa.
               </div>
             </div>
-            <span className="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-full">
-              Produção Ativa
-            </span>
           </div>
         </div>
       </div>

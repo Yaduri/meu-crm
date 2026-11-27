@@ -5,8 +5,7 @@ import {
   Wrench, 
   Globe, 
   Plus, 
-  Send,
-  Sparkles
+  Send
 } from 'lucide-react';
 
 interface CarteiraViewProps {
@@ -50,18 +49,15 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-zinc-100 flex flex-wrap items-center gap-2">
             <Wallet size={20} className="text-emerald-400" />
-            <span>Carteira de Clientes Ativos & Recorrência</span>
+            <span>Carteira</span>
             <span className="text-xs font-normal text-zinc-300 bg-zinc-800/80 px-2 py-0.5 rounded-md border border-zinc-700/50 font-mono">
               {clients.length} ativos
             </span>
           </h1>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            Acompanhe a base de clientes com sites no ar, pedidos de manutenção e oportunidades de nova venda.
-          </p>
         </div>
 
         <div className="bg-[#18181b] border border-[#27272a] px-4 py-2 rounded-xl text-xs flex items-center gap-2 self-start sm:self-auto">
-          <span className="text-zinc-400">MRR da Carteira:</span>
+          <span className="text-zinc-400">MRR</span>
           <span className="font-mono font-bold text-base sm:text-lg text-emerald-400">
             R$ {totalMRR.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/mês
           </span>
@@ -77,9 +73,9 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
               <div className="w-14 h-14 rounded-2xl bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-400 mb-3">
                 <Wallet size={24} />
               </div>
-              <h3 className="text-sm font-semibold text-zinc-200">Nenhum cliente ativo na carteira ainda</h3>
+              <h3 className="text-sm font-semibold text-zinc-200">Nenhum cliente na carteira</h3>
               <p className="text-xs text-zinc-400 max-w-md mt-1 leading-relaxed">
-                Quando você fechar um projeto e entregá-lo (movendo para a etapa "No ar / Entregue" na esteira de Projetos), o cliente aparecerá aqui automaticamente com a gestão de solicitações de suporte e mensalidade recorrente (MRR).
+                Clientes aparecem aqui quando o projeto vai para a etapa No ar / Entregue.
               </p>
             </div>
           ) : (
@@ -100,9 +96,9 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
                         setSelectedClientId(client.id);
                       }
                     }}
-                    className={`p-4 bg-[#121215] border rounded-2xl cursor-pointer transition-all ${
+                    className={`p-4 bg-[#121215] border rounded-2xl cursor-pointer transition-colors ${
                       isSelected
-                        ? 'border-emerald-500/70 bg-[#16161b] shadow-md shadow-emerald-500/5 ring-1 ring-emerald-500/20'
+                        ? 'border-emerald-500/70 bg-[#16161b] ring-1 ring-emerald-500/20'
                         : 'border-[#27272a] hover:border-zinc-700 hover:bg-[#141418]'
                     }`}
                   >
@@ -147,10 +143,10 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
                               onCobrarPixClient(client);
                             }}
                             className="min-h-[34px] text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium cursor-pointer"
-                            title="Enviar cobrança da mensalidade com Chave PIX no WhatsApp"
+                            title="Enviar cobrança da mensalidade com a chave Pix no WhatsApp"
                           >
                             <Send size={11} />
-                            <span>Cobrar PIX</span>
+                            <span>Cobrar Pix</span>
                           </button>
                         )}
 
@@ -175,8 +171,7 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
                           className="min-h-[34px] text-indigo-300 hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1 text-[11px] font-medium cursor-pointer"
                           title="Reabrir lead para novo escopo ou novo site"
                         >
-                          <Sparkles size={11} />
-                          <span>Nova Venda</span>
+                          <span>Nova venda</span>
                         </button>
                       </div>
                     </div>
@@ -191,10 +186,7 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
         {selectedClient ? (
           <div className="w-full lg:w-96 bg-[#0e0e11] flex flex-col lg:h-full lg:overflow-y-auto p-4 sm:p-5 space-y-5 shrink-0">
             <div>
-              <div className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 inline-block">
-                Cliente Ativo na Carteira
-              </div>
-              <h2 className="text-lg font-bold text-zinc-100 mt-2">{selectedClient.nome}</h2>
+              <h2 className="text-lg font-bold text-zinc-100">{selectedClient.nome}</h2>
               <div className="text-xs text-zinc-400 font-mono">{selectedClient.nicho} · WhatsApp: {selectedClient.whatsapp || '-'}</div>
             </div>
 
@@ -203,7 +195,7 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
               <div className="flex items-center justify-between mb-3">
                 <div className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
                   <Wrench size={14} className="text-amber-400" />
-                  <span>Pedidos de Manutenção / Alteração</span>
+                  <span>Pedidos de manutenção</span>
                 </div>
                 <span className="text-[11px] text-zinc-400 font-mono">
                   {clientRequests.length}
@@ -213,7 +205,7 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {clientRequests.length === 0 ? (
                   <div className="text-zinc-400 text-xs py-3 text-center">
-                    Nenhum pedido aberto no momento.
+                    Nenhum pedido aberto.
                   </div>
                 ) : (
                   clientRequests.map((req) => (
@@ -248,7 +240,7 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
                   type="submit"
                   aria-label="Registrar pedido de manutenção"
                   className="min-h-[34px] min-w-[34px] flex items-center justify-center bg-zinc-800 hover:bg-zinc-700 text-zinc-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-                  title="Registrar Pedido"
+                  title="Registrar pedido"
                 >
                   <Plus size={14} />
                 </button>
@@ -256,20 +248,14 @@ export const CarteiraView: React.FC<CarteiraViewProps> = ({
             </div>
 
             {/* Ação de Upsell / Nova Venda */}
-            <div className="bg-gradient-to-br from-indigo-950/30 to-[#141418] border border-indigo-500/20 rounded-xl p-4">
-              <div className="flex items-center gap-2 text-indigo-300 font-semibold text-xs mb-1">
-                <Sparkles size={14} />
-                <span>Oportunidade de Nova Venda (Upsell)</span>
-              </div>
-              <p className="text-[11px] text-zinc-400 leading-relaxed mb-3">
-                Quer vender um novo sistema web, tráfego ou reformulação para este cliente? Clique abaixo para abrir um novo ciclo de negociação sem perder o histórico atual.
-              </p>
+            <div className="bg-[#141418] border border-[#27272a] rounded-xl p-4">
+              <div className="text-zinc-200 font-semibold text-xs mb-3">Nova venda</div>
               <button
                 type="button"
                 onClick={() => onNovaVenda(selectedClient)}
                 className="w-full min-h-[38px] py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-sm"
               >
-                Iniciar Nova Negociação com {selectedClient.nome}
+                Iniciar nova negociação com {selectedClient.nome}
               </button>
             </div>
           </div>

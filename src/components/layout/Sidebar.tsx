@@ -98,13 +98,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   }}
                 />
               </div>
-              <div className="min-w-0">
-                <div className="font-semibold text-sm text-zinc-100 leading-tight truncate">Yago Duarte</div>
-                <div className="text-[11px] text-emerald-400 flex items-center gap-1.5 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  Disponível
-                </div>
-              </div>
+              <div className="min-w-0 font-semibold text-sm text-zinc-100 leading-tight truncate">Yago Duarte</div>
             </div>
 
             <div className="flex items-center gap-1">
@@ -112,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   type="button"
                   onClick={onToggleCollapse}
-                  title="Recuar menu lateral (Ctrl+B para mais espaço)"
+                  title="Recuar menu lateral (Ctrl+B)"
                   aria-label="Recuar menu lateral"
                   className="hidden lg:flex p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-[#1f1f23] transition-colors cursor-pointer"
                 >
@@ -134,8 +128,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           <div className="p-3 border-b border-[#27272a] flex flex-col items-center gap-2">
             <div 
-              className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700/60 overflow-hidden flex items-center justify-center p-1 shadow-xs relative shrink-0"
-              title="Yago Duarte (Disponível)"
+              className="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-700/60 overflow-hidden flex items-center justify-center p-1 shadow-xs shrink-0"
+              title="Yago Duarte"
             >
               <img 
                 src="/logo-yd-symbol.png" 
@@ -145,7 +139,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
-              <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#121215]"></span>
             </div>
 
             {onToggleCollapse && (
@@ -174,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full min-h-[40px] flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 px-3 rounded-lg transition-colors shadow-sm cursor-pointer"
             >
               <Plus size={15} />
-              <span>Novo Lead (N)</span>
+              <span>Novo lead (N)</span>
             </button>
           </div>
         ) : (
@@ -185,8 +178,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onNewLead();
                 onCloseMobile?.();
               }}
-              title="Novo Lead (N)"
-              aria-label="Novo Lead"
+              title="Novo lead (N)"
+              aria-label="Novo lead"
               className="w-10 h-10 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl transition-colors shadow-sm cursor-pointer"
             >
               <Plus size={18} />
@@ -209,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     aria-current={isActive ? 'page' : undefined}
                     onClick={() => handleSelect(item.id)}
                     title={tooltip}
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center relative transition-all cursor-pointer ${
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center relative transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-[#27272a] text-zinc-100 shadow-sm border border-zinc-700/60'
                         : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b]'
@@ -232,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => handleSelect(item.id)}
-                className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[#27272a] text-zinc-100 shadow-sm'
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b]'
@@ -266,7 +259,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b] text-xs font-medium transition-colors cursor-pointer"
             >
               <UploadCloud size={14} className="text-emerald-400" />
-              <span>Importar do Sistema Antigo</span>
+              <span>Importar do sistema antigo</span>
             </button>
 
             <button
@@ -278,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className="w-full min-h-[36px] flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b] text-xs font-medium transition-colors cursor-pointer"
             >
               <DownloadCloud size={14} className="text-zinc-400" />
-              <span>Exportar Base (CSV)</span>
+              <span>Exportar base (CSV)</span>
             </button>
           </div>
         ) : (
@@ -289,8 +282,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenMigration();
                 onCloseMobile?.();
               }}
-              title="Importar do Sistema Antigo"
-              aria-label="Importar do Sistema Antigo"
+              title="Importar do sistema antigo"
+              aria-label="Importar do sistema antigo"
               className="w-10 h-10 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b] transition-colors cursor-pointer"
             >
               <UploadCloud size={17} className="text-emerald-400" />
@@ -302,8 +295,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onExportCsv();
                 onCloseMobile?.();
               }}
-              title="Exportar Base (CSV)"
-              aria-label="Exportar Base (CSV)"
+              title="Exportar base (CSV)"
+              aria-label="Exportar base (CSV)"
               className="w-10 h-10 rounded-lg flex items-center justify-center text-zinc-400 hover:text-zinc-200 hover:bg-[#18181b] transition-colors cursor-pointer"
             >
               <DownloadCloud size={17} className="text-zinc-400" />
