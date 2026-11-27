@@ -64,6 +64,28 @@ body {
   background: #3f3f46;
 }
 
+/* Entrada curta de colunas que aparecem ao abrir (ex.: encerrados no Kanban) */
+@keyframes crm-enter-x {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+.crm-enter-x {
+  animation: crm-enter-x 200ms ease-out;
+}
+
+/* Ícone de confirmação (copiado) */
+@keyframes crm-icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.crm-icon-pop {
+  animation: crm-icon-pop 150ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

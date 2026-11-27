@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { backdropMotion, panelMotion } from '../ui/motionPresets';
 import type { BriefingData } from '../../types/crm';
 import { 
   X, 
@@ -120,13 +122,14 @@ export const GerarBriefingModal: React.FC<GerarBriefingModalProps> = ({
   };
 
   return (
-    <div
+    <motion.div
+      {...backdropMotion}
       role="dialog"
       aria-modal="true"
       aria-labelledby="briefing-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
     >
-      <div className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <motion.div {...panelMotion} className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-5 border-b border-[#27272a] flex items-center justify-between bg-[#16161a]">
           <div className="flex items-center gap-2.5">
@@ -174,7 +177,7 @@ export const GerarBriefingModal: React.FC<GerarBriefingModalProps> = ({
                 onClick={handleCopyLink}
                 className="min-h-[34px] px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
               >
-                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copied ? <Check size={12} className="text-emerald-400 crm-icon-pop" /> : <Copy size={12} />}
                 <span>{copied ? 'Copiado' : 'Copiar link'}</span>
               </button>
 
@@ -322,7 +325,7 @@ export const GerarBriefingModal: React.FC<GerarBriefingModalProps> = ({
                     onClick={handleCopyAllGenerated}
                     className="min-h-[30px] px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                   >
-                    {copiedCopy ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    {copiedCopy ? <Check size={12} className="text-emerald-400 crm-icon-pop" /> : <Copy size={12} />}
                     <span>{copiedCopy ? 'Copiado' : 'Copiar tudo'}</span>
                   </button>
                 </div>
@@ -420,7 +423,7 @@ export const GerarBriefingModal: React.FC<GerarBriefingModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

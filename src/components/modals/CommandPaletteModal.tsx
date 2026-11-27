@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
+import { backdropMotion, panelMotion } from '../ui/motionPresets';
 import type { ClientLead, Project } from '../../types/crm';
 import { 
   Search, 
@@ -69,14 +71,15 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   ].filter(a => !cleanQuery || a.label.toLowerCase().includes(cleanQuery));
 
   return (
-    <div
+    <motion.div
+      {...backdropMotion}
       role="dialog"
       aria-modal="true"
       aria-label="Paleta de comandos e busca rápida"
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/80 backdrop-blur-xs"
       onClick={onClose}
     >
-      <div 
+      <motion.div {...panelMotion} 
         className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -224,7 +227,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

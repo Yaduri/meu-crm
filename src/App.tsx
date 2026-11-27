@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { toastMotion } from './components/ui/motionPresets';
 import { Menu, Plus, Search, CreditCard } from 'lucide-react';
 import { Sidebar } from './components/layout/Sidebar';
 import { HojeView } from './components/views/HojeView';
@@ -1254,10 +1256,10 @@ export function App() {
         onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
       />
 
-      {pagamentosPendentes.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] space-y-2" role="status" aria-live="polite">
+      <div className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] space-y-2 pointer-events-none" role="status" aria-live="polite">
+        <AnimatePresence initial={false}>
           {pagamentosPendentes.map(l => (
-            <div key={l.id} className="bg-[#121215] border border-emerald-500/40 rounded-xl p-3.5 shadow-lg shadow-black/50">
+            <motion.div key={l.id} layout {...toastMotion} className="pointer-events-auto bg-[#121215] border border-emerald-500/40 rounded-xl p-3.5 shadow-lg shadow-black/50">
               <div className="flex items-start gap-2.5">
                 <CreditCard size={16} className="text-emerald-400 mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
@@ -1284,10 +1286,10 @@ export function App() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))}
-        </div>
-      )}
+        </AnimatePresence>
+      </div>
 
       <Suspense fallback={<div className="flex-1 flex items-center justify-center bg-[#09090b] text-zinc-400 text-xs">Carregando...</div>}>
         {currentView === 'hoje' && (
@@ -1424,95 +1426,105 @@ export function App() {
 
       <Suspense fallback={null}>
         {/* Modal de Fechamento de Venda */}
-        {closingLead && (
-          <FechamentoVendaModal
-            isOpen={!!closingLead}
-            onClose={() => setClosingLead(null)}
-            lead={closingLead}
-            onConfirmVenda={handleConfirmVenda}
-          />
-        )}
+        <AnimatePresence>
+          {closingLead && (
+            <FechamentoVendaModal
+              isOpen={!!closingLead}
+              onClose={() => setClosingLead(null)}
+              lead={closingLead}
+              onConfirmVenda={handleConfirmVenda}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Modal de Migração CSV */}
-        {isMigrationOpen && (
-          <MigrationModal
-            isOpen={isMigrationOpen}
-            onClose={() => setIsMigrationOpen(false)}
-            onImportLeads={handleImportMigratedLeads}
-            onClearAllLeads={handleClearAllLeads}
-            currentCount={leads.length}
-          />
-        )}
+        <AnimatePresence>
+          {isMigrationOpen && (
+            <MigrationModal
+              isOpen={isMigrationOpen}
+              onClose={() => setIsMigrationOpen(false)}
+              onImportLeads={handleImportMigratedLeads}
+              onClearAllLeads={handleClearAllLeads}
+              currentCount={leads.length}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Modal de Gerar Proposta */}
-        {selectedProposalLead && (
-          <GerarPropostaModal
-            isOpen={!!selectedProposalLead}
-            onClose={() => setSelectedProposalLead(null)}
-            lead={selectedProposalLead}
-            existingProposal={proposals.find(p => p.token === `prop-${selectedProposalLead.id}` || p.lead_id === selectedProposalLead.id)}
-            onSaveProposal={handleSaveProposal}
-          />
-        )}
+        <AnimatePresence>
+          {selectedProposalLead && (
+            <GerarPropostaModal
+              isOpen={!!selectedProposalLead}
+              onClose={() => setSelectedProposalLead(null)}
+              lead={selectedProposalLead}
+              existingProposal={proposals.find(p => p.token === `prop-${selectedProposalLead.id}` || p.lead_id === selectedProposalLead.id)}
+              onSaveProposal={handleSaveProposal}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Modal de Gerar Briefing */}
-        {selectedBriefingProject && (
-          <GerarBriefingModal
-            isOpen={!!selectedBriefingProject}
-            onClose={() => setSelectedBriefingProject(null)}
-            clientName={selectedBriefingProject.cliente_nome}
-            clientWhatsApp={selectedBriefingProject.cliente_whatsapp}
-            briefing={
-              briefings.find(b => b.project_id === selectedBriefingProject.id || b.token === `brief-${selectedBriefingProject.id}`) || {
-                id: `brief-${selectedBriefingProject.id}`,
-                token: `brief-${selectedBriefingProject.id}`,
-                project_id: selectedBriefingProject.id,
-                lead_id: selectedBriefingProject.client_id,
-                cliente_nome: selectedBriefingProject.cliente_nome,
-                nome_empresa: selectedBriefingProject.cliente_nome,
-                slogan_posicionamento: '',
-                publico_alvo: '',
-                servicos_principais: '',
-                diferenciais: '',
-                cores_preferidas: '',
-                sites_referencia: '',
-                whatsapp_atendimento: selectedBriefingProject.cliente_whatsapp || '',
-                instagram: '',
-                endereco_fisico: '',
-                link_arquivos: '',
-                observacoes_adicionais: '',
-                preenchido: false,
-                created_at: new Date().toISOString()
+        <AnimatePresence>
+          {selectedBriefingProject && (
+            <GerarBriefingModal
+              isOpen={!!selectedBriefingProject}
+              onClose={() => setSelectedBriefingProject(null)}
+              clientName={selectedBriefingProject.cliente_nome}
+              clientWhatsApp={selectedBriefingProject.cliente_whatsapp}
+              briefing={
+                briefings.find(b => b.project_id === selectedBriefingProject.id || b.token === `brief-${selectedBriefingProject.id}`) || {
+                  id: `brief-${selectedBriefingProject.id}`,
+                  token: `brief-${selectedBriefingProject.id}`,
+                  project_id: selectedBriefingProject.id,
+                  lead_id: selectedBriefingProject.client_id,
+                  cliente_nome: selectedBriefingProject.cliente_nome,
+                  nome_empresa: selectedBriefingProject.cliente_nome,
+                  slogan_posicionamento: '',
+                  publico_alvo: '',
+                  servicos_principais: '',
+                  diferenciais: '',
+                  cores_preferidas: '',
+                  sites_referencia: '',
+                  whatsapp_atendimento: selectedBriefingProject.cliente_whatsapp || '',
+                  instagram: '',
+                  endereco_fisico: '',
+                  link_arquivos: '',
+                  observacoes_adicionais: '',
+                  preenchido: false,
+                  created_at: new Date().toISOString()
+                }
               }
-            }
-            onUpdateBriefing={handleUpdateBriefing}
-          />
-        )}
+              onUpdateBriefing={handleUpdateBriefing}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Paleta de Comandos Global (Ctrl+K) */}
-        {isCommandPaletteOpen && (
-          <CommandPaletteModal
-            isOpen={isCommandPaletteOpen}
-            onClose={() => setIsCommandPaletteOpen(false)}
-            leads={leads}
-            projects={projects}
-            onSelectLead={(lead) => {
-              setSelectedLeadId(lead.id);
-              setEditingLead(lead);
-              setIsModalOpen(true);
-            }}
-            onSelectProject={() => {
-              setCurrentView('projetos');
-            }}
-            onNavigateView={(view) => {
-              setCurrentView(view);
-            }}
-            onNewLead={() => {
-              setEditingLead(null);
-              setIsModalOpen(true);
-            }}
-          />
-        )}
+        <AnimatePresence>
+          {isCommandPaletteOpen && (
+            <CommandPaletteModal
+              isOpen={isCommandPaletteOpen}
+              onClose={() => setIsCommandPaletteOpen(false)}
+              leads={leads}
+              projects={projects}
+              onSelectLead={(lead) => {
+                setSelectedLeadId(lead.id);
+                setEditingLead(lead);
+                setIsModalOpen(true);
+              }}
+              onSelectProject={() => {
+                setCurrentView('projetos');
+              }}
+              onNavigateView={(view) => {
+                setCurrentView(view);
+              }}
+              onNewLead={() => {
+                setEditingLead(null);
+                setIsModalOpen(true);
+              }}
+            />
+          )}
+        </AnimatePresence>
       </Suspense>
     </div>
   );

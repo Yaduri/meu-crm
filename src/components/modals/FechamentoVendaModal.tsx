@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
+import { backdropMotion, panelMotion } from '../ui/motionPresets';
 import type { ClientLead, TipoProjeto } from '../../types/crm';
 import { CHECKLIST_PADRAO_LP } from '../../types/crm';
 import { CheckCircle, X } from 'lucide-react';
@@ -75,13 +77,14 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
   };
 
   return (
-    <div
+    <motion.div
+      {...backdropMotion}
       role="dialog"
       aria-modal="true"
       aria-labelledby="fechamento-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 overflow-y-auto"
     >
-      <div className="bg-[#121215] border border-emerald-500/40 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <motion.div {...panelMotion} className="bg-[#121215] border border-emerald-500/40 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
         {/* Header Comemorativo */}
         <div className="px-5 sm:px-6 py-5 border-b border-[#27272a] bg-[#141418] flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -192,7 +195,7 @@ export const FechamentoVendaModal: React.FC<FechamentoVendaModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Bot
 } from 'lucide-react';
+import { SlidingTabs } from '../ui/SlidingTabs';
 
 interface ProspeccaoViewProps {
   leads: ClientLead[];
@@ -135,13 +136,14 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           {/* Switch Tabela vs Kanban */}
-          <div className="bg-[#18181b] border border-[#27272a] p-1 rounded-xl flex items-center gap-1">
+          <SlidingTabs value={viewMode} className="bg-[#18181b] border border-[#27272a] p-1 rounded-xl flex items-center gap-1" indicatorClassName="bg-[#27272a] rounded-lg shadow-sm">
             <button
               type="button"
+              data-tab="tabela"
               onClick={() => setViewMode('tabela')}
               className={`min-h-[34px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'tabela'
-                  ? 'bg-[#27272a] text-zinc-100 shadow-sm'
+                  ? 'text-zinc-100'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -151,17 +153,18 @@ export const ProspeccaoView: React.FC<ProspeccaoViewProps> = ({
 
             <button
               type="button"
+              data-tab="kanban"
               onClick={() => setViewMode('kanban')}
               className={`min-h-[34px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 viewMode === 'kanban'
-                  ? 'bg-[#27272a] text-zinc-100 shadow-sm'
+                  ? 'text-zinc-100'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               <Kanban size={13} />
               <span>Kanban</span>
             </button>
-          </div>
+          </SlidingTabs>
 
           <button
             type="button"

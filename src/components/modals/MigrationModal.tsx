@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { backdropMotion, panelMotion } from '../ui/motionPresets';
 import { parseOldCsv } from '../../lib/csvMigration';
 import type { MigrationSummary } from '../../lib/csvMigration';
 import type { ClientLead } from '../../types/crm';
@@ -57,13 +59,14 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
   };
 
   return (
-    <div
+    <motion.div
+      {...backdropMotion}
       role="dialog"
       aria-modal="true"
       aria-labelledby="migration-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 overflow-y-auto"
     >
-      <div className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <motion.div {...panelMotion} className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-5 sm:px-6 py-4 border-b border-[#27272a] flex items-center justify-between bg-[#141418]">
           <div>
@@ -234,7 +237,7 @@ export const MigrationModal: React.FC<MigrationModalProps> = ({
             )}
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

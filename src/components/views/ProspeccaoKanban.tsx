@@ -473,7 +473,7 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
             return (
               <div
                 key={status.id}
-                className={`${isEmpty ? 'w-[180px]' : 'w-72'} shrink-0 bg-[#0f0f13] border border-zinc-800/60 rounded-2xl flex flex-col max-h-full overflow-hidden opacity-85 transition-[width] duration-200`}
+                className={`${isEmpty ? 'w-[180px]' : 'w-72'} shrink-0 bg-[#0f0f13] border border-zinc-800/60 rounded-2xl flex flex-col max-h-full overflow-hidden opacity-85 transition-[width] duration-200 crm-enter-x`}
               >
                 <div className="p-3.5 border-b border-zinc-800/80 flex items-center justify-between">
                   <div className="flex items-center gap-2 min-w-0">

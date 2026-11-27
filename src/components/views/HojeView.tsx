@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { ClientLead, Project, MonthlyInvoice, Installment } from '../../types/crm';
 import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { parseConversationScript } from '../../utils/conversationScript';
@@ -19,6 +19,11 @@ import {
   Loader2,
   MessageSquare
 } from 'lucide-react';
+import { SlidingTabs } from '../ui/SlidingTabs';
+import { Collapse } from '../ui/Collapse';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { AnimatePresence, motion } from 'motion/react';
+import { toastMotion } from '../ui/motionPresets';
 
 interface LeadXRayData {
   diagnostico: string;
@@ -86,6 +91,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
   const [aiError, setAiError] = useState<string | null>(null);
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [actionToast, setActionToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
   const [copiedStepIdx, setCopiedStepIdx] = useState<number | null>(null);
   const [scriptViewMode, setScriptViewMode] = useState<'steps' | 'raw'>('steps');
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -104,8 +110,9 @@ export const HojeView: React.FC<HojeViewProps> = ({
   const selectedLead = leads.find((l) => l.id === selectedLeadId) || pendingQueue[0] || leads[0];
 
   const showToast = (msg: string) => {
+    clearTimeout(toastTimer.current);
     setActionToast(msg);
-    setTimeout(() => setActionToast(null), 3200);
+    toastTimer.current = window.setTimeout(() => setActionToast(null), 3200);
   };
 
   const advanceToNextInQueue = (actionLabel: string) => {
@@ -292,7 +299,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">Follow-ups</div>
             <div className="text-lg sm:text-2xl font-semibold text-zinc-100 tabular-nums flex items-baseline gap-1.5">
-              <span>{pendingQueue.length}</span>
+              <span><AnimatedNumber value={pendingQueue.length} /></span>
               {overdueLeads.length > 0 && (
                 <span className="text-[11px] font-medium text-amber-400 truncate">
                   {overdueLeads.length} atrasados
@@ -304,14 +311,17 @@ export const HojeView: React.FC<HojeViewProps> = ({
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">Projetos ativos</div>
             <div className="text-sm sm:text-base font-medium text-zinc-300 tabular-nums">
-              {projetosAtivos}
+              <AnimatedNumber value={projetosAtivos} />
             </div>
           </div>
 
           <div className="bg-[#18181b] border border-[#27272a] rounded-lg lg:rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2 min-w-0">
             <div className="text-[11px] text-zinc-400 font-medium truncate">A receber no mês</div>
             <div className="text-sm sm:text-base font-medium text-zinc-300 tabular-nums truncate">
-              R$ {totalAReceber.toLocaleString('pt-BR', { minimumFractionDigits: totalAReceber % 1 ? 2 : 0 })}
+              <AnimatedNumber
+                value={totalAReceber}
+                format={(n) => `R$ ${n.toLocaleString('pt-BR', { minimumFractionDigits: totalAReceber % 1 ? 2 : 0, maximumFractionDigits: totalAReceber % 1 ? 2 : 0 })}`}
+              />
             </div>
           </div>
         </div>
@@ -373,21 +383,26 @@ export const HojeView: React.FC<HojeViewProps> = ({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-1.5">
+          <motion.div layoutScroll className="flex-1 overflow-y-auto p-1.5">
             {pendingQueue.length === 0 && (
               <div className="px-4 py-10 text-center text-xs text-zinc-400">
                 <CheckCircle2 size={18} className="mx-auto mb-2 text-emerald-400" />
                 Nenhum follow-up para hoje. Fila em dia.
               </div>
             )}
+            {/* Fila desliza quando um lead sai ou muda de posição; quem sai encolhe */}
+            <AnimatePresence initial={false}>
             {pendingQueue.map((lead) => {
               const isSelected = selectedLead?.id === lead.id;
               const late = lateTone(daysLate(lead.proximo_followup, todayStr));
               const status = DEFAULT_STATUSES.find(s => s.id === lead.status_id);
 
               return (
-                <div
+                <motion.div
                   key={lead.id}
+                  layout="position"
+                  exit={{ opacity: 0, height: 0, paddingTop: 0, paddingBottom: 0 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
                   role="button"
                   tabIndex={0}
                   aria-current={isSelected ? 'true' : undefined}
@@ -398,7 +413,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       handleSelectLeadCard(lead.id);
                     }
                   }}
-                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors border focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  className={`group flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors border overflow-hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     isSelected
                       ? 'bg-[#1a1a1f] border-emerald-500/40'
                       : 'border-transparent hover:bg-[#151519]'
@@ -439,10 +454,11 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   >
                     <Send size={15} />
                   </button>
-                </div>
+                </motion.div>
               );
             })}
-          </div>
+            </AnimatePresence>
+          </motion.div>
         </div>
 
         {/* Right Column: Lead Detail & Quick Action Terminal */}
@@ -595,6 +611,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   <button
                     type="button"
                     disabled={!!aiLoadingIntent}
+                    aria-expanded={showObjectionBox}
                     onClick={() => setShowObjectionBox(prev => !prev)}
                     className={`min-h-[32px] px-2.5 py-1 rounded-lg border text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
                       showObjectionBox
@@ -607,7 +624,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                   </button>
                 </div>
 
-                {showObjectionBox && (
+                <Collapse open={showObjectionBox}>
                   <div className="mb-3 p-3 bg-[#18181b] border border-[#27272a] rounded-xl flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
                       type="text"
@@ -626,7 +643,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                       <span>Gerar resposta</span>
                     </button>
                   </div>
-                )}
+                </Collapse>
 
                 {aiError && (
                   <div className="mb-3 p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs text-rose-300">
@@ -644,26 +661,28 @@ export const HojeView: React.FC<HojeViewProps> = ({
                             <MessageSquare size={14} />
                             <span>Roteiro ({scriptSteps.filter(s => s.type === 'message').length} mensagens)</span>
                           </span>
-                          <div className="flex items-center gap-1 bg-[#18181b] p-0.5 rounded-lg border border-[#27272a] text-[11px]">
+                          <SlidingTabs value={scriptViewMode} className="flex items-center gap-1 bg-[#18181b] p-0.5 rounded-lg border border-[#27272a] text-[11px]" indicatorClassName="bg-[#27272f] rounded-md shadow-xs">
                             <button
                               type="button"
+                              data-tab="steps"
                               onClick={() => setScriptViewMode('steps')}
                               className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                                scriptViewMode === 'steps' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
+                                scriptViewMode === 'steps' ? 'text-zinc-100' : 'text-zinc-400 hover:text-zinc-200'
                               }`}
                             >
                               Etapas
                             </button>
                             <button
                               type="button"
+                              data-tab="raw"
                               onClick={() => setScriptViewMode('raw')}
                               className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                                scriptViewMode === 'raw' ? 'bg-[#27272f] text-zinc-100 shadow-xs' : 'text-zinc-400 hover:text-zinc-200'
+                                scriptViewMode === 'raw' ? 'text-zinc-100' : 'text-zinc-400 hover:text-zinc-200'
                               }`}
                             >
                               Editar
                             </button>
-                          </div>
+                          </SlidingTabs>
                         </div>
 
                         {scriptViewMode === 'steps' ? (
@@ -703,7 +722,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                                         className="min-h-[28px] px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-zinc-100 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
                                         title="Copiar apenas esta mensagem"
                                       >
-                                        {isCopied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                                        {isCopied ? <Check size={12} className="text-emerald-400 crm-icon-pop" /> : <Copy size={12} />}
                                         <span>{isCopied ? 'Copiada' : 'Copiar'}</span>
                                       </button>
 
@@ -857,7 +876,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
                             }}
                             className="min-h-[30px] px-2.5 py-1 rounded-lg bg-[#18181b] hover:bg-[#27272a] text-zinc-300 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                           >
-                            {copiedAudioScript ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                            {copiedAudioScript ? <Check size={12} className="text-emerald-400 crm-icon-pop" /> : <Copy size={12} />}
                             <span>{copiedAudioScript ? 'Copiado' : 'Copiar roteiro'}</span>
                           </button>
                         </div>
@@ -938,12 +957,18 @@ export const HojeView: React.FC<HojeViewProps> = ({
       </div>
 
       {/* Floating Action Toast */}
-      {actionToast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#18181b] border border-emerald-500/40 text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-medium">
-          <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-          <span>{actionToast}</span>
-        </div>
-      )}
+      <AnimatePresence>
+        {actionToast && (
+          <motion.div
+            key={actionToast}
+            {...toastMotion}
+            className="fixed bottom-5 right-5 z-50 bg-[#18181b] border border-emerald-500/40 text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-medium"
+          >
+            <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
+            <span>{actionToast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

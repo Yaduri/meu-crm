@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { toastMotion } from '../ui/motionPresets';
 import type { Installment, MonthlyInvoice } from '../../types/crm';
 import { 
   DollarSign, 
@@ -6,6 +8,7 @@ import {
   Send,
   RotateCcw
 } from 'lucide-react';
+import { SlidingTabs } from '../ui/SlidingTabs';
 
 interface FinanceiroViewProps {
   installments: Installment[];
@@ -71,13 +74,14 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
         </div>
 
         {/* Alternador de Abas */}
-        <div className="bg-[#18181b] border border-[#27272a] p-1 rounded-xl flex items-center gap-1 self-start sm:self-auto">
+        <SlidingTabs value={activeTab} className="bg-[#18181b] border border-[#27272a] p-1 rounded-xl flex items-center gap-1 self-start sm:self-auto" indicatorClassName="bg-[#27272a] rounded-lg shadow-sm">
           <button
             type="button"
+            data-tab="mensalidades"
             onClick={() => setActiveTab('mensalidades')}
             className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === 'mensalidades'
-                ? 'bg-[#27272a] text-zinc-100 shadow-sm'
+                ? 'text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -85,16 +89,17 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
           </button>
           <button
             type="button"
+            data-tab="implantacao"
             onClick={() => setActiveTab('implantacao')}
             className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
               activeTab === 'implantacao'
-                ? 'bg-[#27272a] text-zinc-100 shadow-sm'
+                ? 'text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Implantações
           </button>
-        </div>
+        </SlidingTabs>
       </header>
 
       {/* KPI Cards Row */}
@@ -318,8 +323,13 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
       </div>
 
       {/* Toast com botão Desfazer (Feature #5) */}
+      <AnimatePresence>
       {undoToast && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#18181b] border border-emerald-500/40 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs">
+        <motion.div
+          key={undoToast.id}
+          {...toastMotion}
+          className="fixed bottom-5 right-5 z-50 bg-[#18181b] border border-emerald-500/40 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs"
+        >
           <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
           <span>{undoToast.label}</span>
           <button
@@ -334,8 +344,9 @@ export const FinanceiroView: React.FC<FinanceiroViewProps> = ({
             <RotateCcw size={12} />
             <span>Desfazer</span>
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

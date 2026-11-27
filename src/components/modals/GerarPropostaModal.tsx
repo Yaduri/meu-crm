@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { backdropMotion, panelMotion } from '../ui/motionPresets';
 import type { Proposal, ClientLead, ProposalItem } from '../../types/crm';
 import { 
   X, 
@@ -15,6 +17,7 @@ import {
   FileText,
   Server
 } from 'lucide-react';
+import { SlidingTabs } from '../ui/SlidingTabs';
 
 interface GerarPropostaModalProps {
   isOpen: boolean;
@@ -234,13 +237,14 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
   };
 
   return (
-    <div
+    <motion.div
+      {...backdropMotion}
       role="dialog"
       aria-modal="true"
       aria-labelledby="proposta-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xs"
     >
-      <div className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <motion.div {...panelMotion} className="bg-[#121215] border border-[#27272a] rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-[#27272a] flex items-center justify-between bg-[#16161a]">
           <h2 id="proposta-modal-title" className="text-base font-bold text-zinc-100 flex items-center gap-2">
@@ -275,13 +279,14 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="px-5 py-2.5 border-b border-[#27272a] bg-[#121215] flex items-center gap-1.5">
+        <SlidingTabs value={activeTab} className="px-5 py-2.5 border-b border-[#27272a] bg-[#121215] flex items-center gap-1.5" indicatorClassName="bg-[#27272f] rounded-lg shadow-xs">
           <button
             type="button"
+            data-tab="geral"
             onClick={() => setActiveTab('geral')}
             className={`min-h-[32px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'geral'
-                ? 'bg-[#27272f] text-zinc-100 shadow-xs'
+                ? 'text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181c]'
             }`}
           >
@@ -291,10 +296,11 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
           <button
             type="button"
+            data-tab="itens"
             onClick={() => setActiveTab('itens')}
             className={`min-h-[32px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'itens'
-                ? 'bg-[#27272f] text-zinc-100 shadow-xs'
+                ? 'text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181c]'
             }`}
           >
@@ -307,10 +313,11 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
 
           <button
             type="button"
+            data-tab="hospedagem"
             onClick={() => setActiveTab('hospedagem')}
             className={`min-h-[32px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'hospedagem'
-                ? 'bg-[#27272f] text-zinc-100 shadow-xs'
+                ? 'text-zinc-100'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#18181c]'
             }`}
           >
@@ -320,7 +327,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
               {beneficios.length}
             </span>
           </button>
-        </div>
+        </SlidingTabs>
 
         {/* Tab Content */}
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 text-xs">
@@ -523,7 +530,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
                 onClick={handleCopyLink}
                 className="min-h-[34px] px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
               >
-                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                {copied ? <Check size={12} className="text-emerald-400 crm-icon-pop" /> : <Copy size={12} />}
                 <span>{copied ? 'Copiado' : 'Copiar'}</span>
               </button>
 
@@ -565,7 +572,7 @@ export const GerarPropostaModal: React.FC<GerarPropostaModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
