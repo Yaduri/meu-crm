@@ -68,6 +68,7 @@ const ROTAS_DO_N8N = new Set([
   'POST /api/prospeccao/webhook-n8n',
   'GET /api/relatorio/hoje',
   'GET /api/relatorio/semana',
+  'GET /api/relatorio/ontem',
 ]);
 function chamadaDoN8nAutorizada(request: Request, env: Bindings, url: URL): boolean {
   if (!ROTAS_DO_N8N.has(`${request.method} ${url.pathname}`)) return false;
@@ -2171,58 +2172,8 @@ async function sendTelegramDailySummary(env: Bindings, overrideToken?: string, o
       .run();
   }
 
-  let text = overrideText;
-  if (!text) {
-    // Calcula os indicadores reais direto do banco D1
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const leadsRows = await env.DB.prepare('SELECT data_json FROM leads').all<{ data_json: string }>();
-    const projectsRow = await env.DB.prepare("SELECT value FROM crm_kv WHERE key = 'projects'").first<{ value: string }>();
-    const invoicesRow = await env.DB.prepare("SELECT value FROM crm_kv WHERE key = 'invoices'").first<{ value: string }>();
-
-    const leads = leadsRows.results.map(r => JSON.parse(r.data_json) as Record<string, unknown>);
-    const projects = projectsRow ? (JSON.parse(projectsRow.value) as Array<Record<string, unknown>>) : [];
-    const invoices = invoicesRow ? (JSON.parse(invoicesRow.value) as Array<Record<string, unknown>>) : [];
-
-    const pendingLeads = leads.filter(l => {
-      const st = String(l.status_id || '');
-      const isClosed = st.startsWith('recusou_') || st.startsWith('sem_resp_') || st === 'parou_responder' || st === 'fechado';
-      return l.fase === 'prospeccao' && !isClosed && l.proximo_followup && String(l.proximo_followup) <= todayStr;
-    });
-    const followupsHoje = pendingLeads.length;
-    const negociacao = leads.filter(l => l.status_id === 'negociacao' || l.status_id === 'proposta_enviada').length;
-    const projetosAndamento = projects.filter(p => p.etapa !== 'No ar / Entregue').length;
-    const totalMRR = invoices.reduce((acc, inv) => acc + Number(inv.valor || 0), 0);
-
-    // 5. Resumo Matinal Inteligente com Gemini (Top 3 prioridades do dia)
-    let aiTacticalBlock = '';
-    try {
-      const topCandidates = (pendingLeads.length > 0 ? pendingLeads : leads.filter(l => l.fase === 'prospeccao')).slice(0, 3);
-      if (topCandidates.length > 0) {
-        const summaryList = topCandidates
-          .map(l => `- ${l.nome} (${l.nicho}, ${l.presenca_digital}, status: ${l.status_id}, R$ ${l.implantacao || 1200})`)
-          .join('\n');
-        const aiPrompt = `Você é o copiloto comercial de Yago Duarte. Liste em 3 linhas curtas (1 para cada lead abaixo) uma dica prática de abordagem para fechar venda hoje no WhatsApp. Não use caracteres especiais de Markdown que quebrem o Telegram (evite _ ou * soltos).
-Leads prioritários de hoje:
-${summaryList}`;
-        const aiAdvice = await callGemini(env, aiPrompt, false);
-        if (aiAdvice) {
-          aiTacticalBlock = `\n\n🧠 *Foco Tático IA (Top 3 de Hoje):*\n${aiAdvice.replace(/[*_`[\]]/g, '')}`;
-        }
-      }
-    } catch {
-      // Continua envio normal caso a IA falhe
-    }
-
-    text =
-      `☀️ *Bom dia, Yago Duarte! Resumo Diário do CRM (08:00):*\n\n` +
-      `📋 *Follow-ups pendentes para hoje:* ${followupsHoje} contatos\n` +
-      `🚀 *Projetos em desenvolvimento:* ${projetosAndamento} sites na esteira\n` +
-      `💰 *MRR Ativo (Hospedagem):* R$ ${totalMRR.toFixed(2)}/mês\n` +
-      `🎯 *Pipeline Quente:* ${negociacao} propostas em negociação\n` +
-      `👥 *Total na Base:* ${leads.length} leads` +
-      aiTacticalBlock +
-      `\n\n👉 Acesse seu painel: https://crm.yagoduarte.com.br`;
-  }
+  // Sem texto pronto: o resumo da manhã (ontem + hoje), em texto puro
+  const text = overrideText || await montarResumoDiario(env);
 
   const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: 'POST',
@@ -2230,7 +2181,8 @@ ${summaryList}`;
     body: JSON.stringify({
       chat_id: chatId,
       text,
-      parse_mode: 'Markdown'
+      disable_web_page_preview: true,
+      ...(overrideText ? { parse_mode: 'Markdown' } : {})
     })
   });
 
@@ -2294,6 +2246,152 @@ app.get('/api/relatorio/semana', async (c) => {
   }
   cont.responderam = respondeu.size;
   return c.json({ ok: true, inicio, fim: hoje, ...cont });
+});
+
+// ---------- Resumo da manhã: o que aconteceu ontem + agenda de hoje (texto puro, vai pro Telegram) ----------
+const ROTULO_ENCERRADO: Record<string, string> = {
+  recusou_preco: 'preço', recusou_ja_tem: 'já tem site', recusou_sem_interesse: 'sem interesse', recusou_outro: 'engano/outro',
+  parou_responder: 'parou de responder', sem_resp_abordagem: 'sem resposta', sem_resp_previa: 'sem resp. pós prévia', sem_resp_proposta: 'sem resp. pós proposta',
+};
+const STATUS_QUENTES = new Set(['pediu_valor', 'previa_producao', 'previa_enviada', 'proposta_enviada', 'negociacao']);
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+/** Fila do bot no n8n (abordagens pendentes, follow-ups esperando, fluxos ligados). Se o n8n não responder, devolve null. */
+async function filaDoBot(env: Bindings): Promise<{ abordagem_pendentes: number; followup_na_fila: number; abordagem_ligada: boolean; followup_ligado: boolean } | null> {
+  if (!env.N8N_CRM_TOKEN) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(await urlWebhookN8n(env, 'fila-bot'), { headers: { 'x-crm-token': env.N8N_CRM_TOKEN }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    const j = await res.json() as Record<string, unknown>;
+    if (j.abordagem_pendentes === undefined) return null;
+    return {
+      abordagem_pendentes: Number(j.abordagem_pendentes) || 0,
+      followup_na_fila: Number(j.followup_na_fila) || 0,
+      abordagem_ligada: j.abordagem_ligada === true || j.abordagem_ligada === 't',
+      followup_ligado: j.followup_ligado === true || j.followup_ligado === 't',
+    };
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+async function montarResumoDiario(env: Bindings, hojeRef?: string): Promise<string> {
+  const hoje = hojeRef && /^\d{4}-\d{2}-\d{2}$/.test(hojeRef) ? hojeRef : hojeBrasil();
+  const msDia = 86400000;
+  const ontem = new Date(Date.parse(hoje + 'T12:00:00Z') - msDia).toISOString().slice(0, 10);
+  // Segunda-feira: o bot não trabalha no domingo, então o resumo cobre sábado e domingo
+  const segunda = new Date(hoje + 'T12:00:00Z').getUTCDay() === 1;
+  const inicio = segunda ? new Date(Date.parse(hoje + 'T12:00:00Z') - 2 * msDia).toISOString().slice(0, 10) : ontem;
+  const noPeriodo = (dia: string) => dia >= inicio && dia <= ontem;
+  const diaBR = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+  const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de.slice(0, 10) + 'T12:00:00Z')) / msDia);
+
+  const [leadsRows, projectsRow, fila] = await Promise.all([
+    env.DB.prepare('SELECT status_id, fase, proximo_followup, data_json FROM leads').all<{ status_id: string | null; fase: string | null; proximo_followup: string | null; data_json: string }>(),
+    env.DB.prepare("SELECT value FROM crm_kv WHERE key = 'projects'").first<{ value: string }>(),
+    filaDoBot(env),
+  ]);
+  const leads = leadsRows.results.map(r => {
+    try {
+      const l = JSON.parse(r.data_json) as Record<string, unknown>;
+      if (r.status_id) l.status_id = r.status_id;
+      if (r.fase) l.fase = r.fase;
+      l.proximo_followup = r.proximo_followup || undefined;
+      return l;
+    } catch { return null; }
+  }).filter((l): l is Record<string, unknown> => !!l);
+  let projects: Array<Record<string, unknown>> = [];
+  try { projects = projectsRow ? JSON.parse(projectsRow.value) : []; } catch { /* vazio */ }
+
+  // --- Ontem (pelas anotações que o bot deixa em cada lead) ---
+  const c = { abordagens: 0, abordagensPergunta: 0, followups: 0, previas: 0, propostas: 0, pagamentos: 0, valorPago: 0 };
+  const responderam = new Set<string>();
+  const responderamQuentes = new Set<string>();
+  const encerrados: Record<string, number> = {};
+  for (const l of leads) {
+    const id = String(l.id || '');
+    const st = String(l.status_id || '');
+    const msgEm = String(l.ultima_mensagem_em || '');
+    if (msgEm && noPeriodo(diaBR(msgEm))) {
+      responderam.add(id);
+      if (STATUS_QUENTES.has(st) || st === 'fechado') responderamQuentes.add(id);
+    }
+    let encerrouOntem = false;
+    for (const linha of String(l.observacoes || '').split('\n')) {
+      const m = linha.match(/^\[(Bot|Asaas|WhatsApp)([^\]]*?)(\d{4}-\d{2}-\d{2})\]:\s*(.*)$/);
+      if (!m || !noPeriodo(m[3])) continue;
+      const tag = m[1] + m[2]; const txt = m[4];
+      if (/^Abordagem/.test(txt)) { c.abordagens++; if (/tipo\s*[56]\b/.test(txt)) c.abordagensPergunta++; }
+      else if (/^Follow-up #/.test(txt)) c.followups++;
+      else if (/^Prévia enviada/.test(txt)) c.previas++;
+      else if (/^Proposta enviada/.test(txt)) c.propostas++;
+      else if (/encerrou/.test(tag) || /Sequência de follow-up encerrada|Provável bloqueio/.test(txt)) encerrouOntem = true;
+      else if (m[1] === 'Asaas' && /^Pagamento confirmado/.test(txt)) {
+        c.pagamentos++;
+        const v = txt.match(/R\$\s*([\d.]+(?:,\d+)?)/);
+        if (v) c.valorPago += Number(v[1].replace(/\./g, '').replace(',', '.'));
+      }
+    }
+    if (noPeriodo(String(l.motivo_perda_em || ''))) encerrouOntem = true;
+    if (encerrouOntem && ROTULO_ENCERRADO[st]) encerrados[ROTULO_ENCERRADO[st]] = (encerrados[ROTULO_ENCERRADO[st]] || 0) + 1;
+  }
+  const fechados = projects.filter(p => noPeriodo(String(p.created_at || p.inicio || '').slice(0, 10))).map(p => String(p.cliente_nome || ''));
+  const totalEnc = Object.values(encerrados).reduce((a, b) => a + b, 0);
+  const pct = (a: number, b: number) => (b ? ` (${Math.round((a / b) * 100)}%)` : '');
+  const brl = (v: number) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0 });
+
+  // --- Hoje ---
+  const ativosProsp = leads.filter(l => l.fase === 'prospeccao' && ROTULOS_STATUS[String(l.status_id || '')]);
+  const followHoje = ativosProsp
+    .filter(l => l.proximo_followup && String(l.proximo_followup) <= hoje)
+    .sort((a, b) => ORDEM_PRIORIDADE.indexOf(String(a.status_id)) - ORDEM_PRIORIDADE.indexOf(String(b.status_id)));
+  const destaques = followHoje.filter(l => STATUS_QUENTES.has(String(l.status_id))).slice(0, 3)
+    .map(l => `${String(l.nome || '').slice(0, 28).trim()} (${ROTULOS_STATUS[String(l.status_id)]})`);
+  const ENC_CONVERSOU = new Set(['recusou_preco', 'sem_resp_previa', 'sem_resp_proposta', 'parou_responder', 'recusou_sem_interesse']);
+  const paraReativar = leads.filter(l => {
+    const st = String(l.status_id || '');
+    if (!ENC_CONVERSOU.has(st) || l.reativado_em || l.reativacao_dispensada_em) return false;
+    if (st === 'recusou_sem_interesse' && !l.ultima_mensagem) return false;
+    const ref = [l.ultimo_contato, l.ultima_mensagem_em, l.ultima_mensagem_voce_em, l.updated_at].map(v => String(v || '').slice(0, 10)).filter(Boolean).sort().pop();
+    return !!ref && diasEntre(ref, hoje) >= 60;
+  }).length;
+  const leadsPorId = new Map(leads.map(l => [String(l.id || ''), l]));
+  const pedirIndicacao = new Set(projects.filter(p => {
+    if (p.etapa !== 'No ar / Entregue' || !p.entrega) return false;
+    const d = diasEntre(String(p.entrega), hoje);
+    return d >= 45 && d <= 120 && !leadsPorId.get(String(p.client_id))?.indicacao_pedida_em;
+  }).map(p => String(p.client_id))).size;
+  const projetosAndamento = projects.filter(p => p.etapa !== 'No ar / Entregue').length;
+  const mrr = leads.filter(l => l.fase === 'carteira').reduce((a, l) => a + (Number(l.mensalidade) || 0), 0);
+
+  const d = new Date(ontem + 'T12:00:00Z');
+  const linhas: string[] = [];
+  const titulo = segunda
+    ? `Resumo do fim de semana (sáb ${inicio.slice(8, 10)}/${inicio.slice(5, 7)} e dom ${ontem.slice(8, 10)}/${ontem.slice(5, 7)})`
+    : `Resumo de ontem (${DIAS_SEMANA[d.getUTCDay()]} ${ontem.slice(8, 10)}/${ontem.slice(5, 7)})`;
+  linhas.push(`☀️ Bom dia, Yago! ${titulo}`, '');
+  linhas.push(`📤 Abordagens: ${c.abordagens}${c.abordagensPergunta ? ` (com pergunta: ${c.abordagensPergunta})` : ''}`);
+  linhas.push(`💬 Responderam: ${responderam.size}${pct(responderam.size, c.abordagens + c.followups)}${responderamQuentes.size ? `, ${responderamQuentes.size} já quente${responderamQuentes.size > 1 ? 's' : ''}` : ''}`);
+  linhas.push(`🔁 Follow-ups enviados: ${c.followups}`);
+  linhas.push(`🖼️ Prévias: ${c.previas} · 📄 Propostas: ${c.propostas} · ✅ Fechou: ${fechados.length}${fechados.length ? ` (${fechados.join(', ')})` : ''}`);
+  if (c.pagamentos) linhas.push(`💳 Pagamentos no Asaas: ${c.pagamentos} · ${brl(c.valorPago)}`);
+  linhas.push(`❌ Encerradas: ${totalEnc}${totalEnc ? ' (' + Object.entries(encerrados).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(', ') + ')' : ''}`);
+  linhas.push('', '📋 Hoje');
+  linhas.push(`• Follow-ups no CRM: ${followHoje.length}${destaques.length ? ` (${destaques.join(', ')})` : ''}`);
+  if (fila) {
+    linhas.push(`• Fila do bot: ${fila.abordagem_pendentes} pra abordar, ${fila.followup_na_fila} follow-ups esperando`);
+    const off = [!fila.abordagem_ligada && 'abordagem', !fila.followup_ligado && 'follow-up'].filter(Boolean);
+    if (off.length) linhas.push(`  ⚠️ Desligado no n8n: ${off.join(' e ')}`);
+  }
+  if (paraReativar || pedirIndicacao) linhas.push(`• Para reativar: ${paraReativar} · Pedir indicação: ${pedirIndicacao}`);
+  linhas.push(`🚀 Projetos em andamento: ${projetosAndamento}${mrr ? ` · 💰 Mensalidades: ${brl(mrr)}/mês` : ''}`);
+  linhas.push('', 'Painel: https://crm.yagoduarte.com.br');
+  return linhas.join('\n');
+}
+
+app.get('/api/relatorio/ontem', async (c) => {
+  const texto = await montarResumoDiario(c.env, c.req.query('hoje') || undefined);
+  return c.json({ ok: true, texto });
 });
 
 app.post('/api/telegram/summary', async (c) => {
