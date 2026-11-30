@@ -4,6 +4,7 @@ import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { parseConversationScript } from '../../utils/conversationScript';
 import { formatDateBR } from '../../utils/dateFormat';
 import { BotNaConversa } from '../BotNaConversa';
+import { HojeOportunidades } from './HojeOportunidades';
 import {
   Send, 
   Clock, 
@@ -64,6 +65,7 @@ interface HojeViewProps {
   onOpenProposta?: (lead: ClientLead) => void;
   onEditLead?: (lead: ClientLead) => void;
   onUpdateLeadMessage?: (leadId: string, newMessage: string) => void;
+  onPatchLead?: (leadId: string, changes: Partial<ClientLead>) => void;
 }
 
 export const HojeView: React.FC<HojeViewProps> = ({
@@ -80,6 +82,7 @@ export const HojeView: React.FC<HojeViewProps> = ({
   onOpenProposta,
   onEditLead,
   onUpdateLeadMessage,
+  onPatchLead,
 }) => {
   const [mobilePane, setMobilePane] = useState<'queue' | 'detail'>('queue');
   const [aiLoadingIntent, setAiLoadingIntent] = useState<string | null>(null);
@@ -458,6 +461,16 @@ export const HojeView: React.FC<HojeViewProps> = ({
               );
             })}
             </AnimatePresence>
+            {onPatchLead && (
+              <HojeOportunidades
+                leads={leads}
+                projects={projects}
+                todayStr={todayStr}
+                onPatchLead={onPatchLead}
+                onAbrirLead={onEditLead}
+                onAviso={showToast}
+              />
+            )}
           </motion.div>
         </div>
 

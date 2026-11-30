@@ -51,6 +51,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
   const [msgAMandar, setMsgAMandar] = useState(initialLead?.msg_a_mandar || '');
   const [observacoes, setObservacoes] = useState(initialLead?.observacoes || '');
   const [enviadoN8n, setEnviadoN8n] = useState<boolean>(Boolean(initialLead?.enviado_n8n));
+  const [motivoPerda, setMotivoPerda] = useState(initialLead?.motivo_perda || '');
   const [aiLoadingIntent, setAiLoadingIntent] = useState<string | null>(null);
   const [showMagicPaste, setShowMagicPaste] = useState(false);
   const [rawPasteText, setRawPasteText] = useState('');
@@ -162,6 +163,7 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setMsgAMandar(initialLead.msg_a_mandar || '');
       setObservacoes(initialLead.observacoes || '');
       setEnviadoN8n(Boolean(initialLead.enviado_n8n));
+      setMotivoPerda(initialLead.motivo_perda || '');
     } else {
       setNome('');
       setNicho('Estética');
@@ -182,8 +184,11 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       setMsgAMandar('');
       setObservacoes('');
       setEnviadoN8n(false);
+      setMotivoPerda('');
     }
   }, [initialLead, isOpen]);
+
+  const statusEncerrado = DEFAULT_STATUSES.find(s => s.id === statusId)?.group === 'closed';
 
 
   const allNichos = Array.from(
@@ -223,6 +228,13 @@ export const LeadModal: React.FC<LeadModalProps> = ({
       msg_a_mandar: msgAMandar,
       observacoes,
       enviado_n8n: enviadoN8n,
+      // Motivo da perda só é salvo/alterado quando o status é de encerramento
+      ...(statusEncerrado && motivoPerda.trim() !== (initialLead?.motivo_perda || '')
+        ? {
+            motivo_perda: motivoPerda.trim() || undefined,
+            motivo_perda_em: motivoPerda.trim() ? new Date().toISOString().slice(0, 10) : undefined,
+          }
+        : {}),
     });
     onClose();
   };
@@ -489,6 +501,27 @@ export const LeadModal: React.FC<LeadModalProps> = ({
                   />
                 </div>
               </div>
+
+              {statusEncerrado && (
+                <div>
+                  <label htmlFor="lead-motivo-perda" className="flex items-center justify-between text-zinc-300 font-medium mb-1">
+                    <span>Motivo da perda</span>
+                    {initialLead?.motivo_perda_em && (
+                      <span className="text-[11px] font-normal text-zinc-500 tabular-nums">
+                        registrado em {initialLead.motivo_perda_em.split('-').reverse().join('/')}
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    id="lead-motivo-perda"
+                    type="text"
+                    value={motivoPerda}
+                    onChange={(e) => setMotivoPerda(e.target.value)}
+                    placeholder="Ex.: achou caro, já tem quem faça, sem interesse agora..."
+                    className="w-full bg-[#18181b] border border-[#27272a] rounded-lg px-3 py-2 text-zinc-100 placeholder:text-zinc-600 focus:outline-hidden focus:border-emerald-500"
+                  />
+                </div>
+              )}
 
               {/* Datas de Contato & Próximo Follow-up */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-[#16161a] border border-[#27272a] rounded-xl">

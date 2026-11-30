@@ -121,6 +121,12 @@ export interface ClientLead {
   diagnostico_presenca?: string;   // Diagnóstico de velocidade/HTTPS/mobile
   aprovado_triagem?: boolean;      // Indica se foi aprovado da quarentena de mineração
   cadastro?: ClienteCadastro;      // Dados de cadastro de quem fechou projeto (tela Clientes)
+  tipo_enviado?: string;           // Modelo de abordagem que o bot mandou ('1'..'6' ou 'pronta')
+  motivo_perda?: string;           // Motivo da recusa/perda (texto livre, vindo do bot ou editado à mão)
+  motivo_perda_em?: string;        // YYYY-MM-DD
+  reativacao_dispensada_em?: string; // YYYY-MM-DD: tirado da lista "Para reativar" da tela Hoje
+  reativado_em?: string;           // YYYY-MM-DD: movido para "Retomar depois" pela lista "Para reativar"
+  indicacao_pedida_em?: string;    // YYYY-MM-DD: já pedimos indicação a este cliente
   created_at: string;
   updated_at: string;
 }

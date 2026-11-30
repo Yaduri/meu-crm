@@ -726,6 +726,20 @@ export function App() {
     }).catch(() => {});
   };
 
+  // Altera campos de um lead e já grava no servidor (mesmo padrão do cadastro do cliente)
+  const handlePatchLead = (leadId: string, changes: Partial<ClientLead>) => {
+    const nowIso = new Date().toISOString();
+    const atual = leads.find(l => l.id === leadId);
+    if (!atual) return;
+    const salvo: ClientLead = { ...atual, ...changes, updated_at: nowIso };
+    setLeads(prev => prev.map(l => (l.id === leadId ? { ...l, ...changes, updated_at: nowIso } : l)));
+    fetch('/api/leads/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leads: [salvo] })
+    }).catch(() => {});
+  };
+
   const handleDeleteLead = (leadId: string) => {
     deletedLeadIdsRef.current.add(leadId);
     setLeads(prev => prev.filter(l => l.id !== leadId));
@@ -1349,6 +1363,7 @@ export function App() {
             onRegistrarContato={handleRegistrarContato}
             onMudarStatus={handleMoveLeadStatus}
             onUpdateLeadMessage={handleUpdateLeadMessage}
+            onPatchLead={handlePatchLead}
             onOpenProposta={(lead) => setSelectedProposalLead(lead)}
             onEditLead={(lead) => {
               setEditingLead(lead);

@@ -7,6 +7,7 @@ import {
   CheckCircle2, 
   AlertCircle,
 } from 'lucide-react';
+import { RelatoriosProspeccao } from './RelatoriosProspeccao';
 
 interface RelatoriosViewProps {
   leads: ClientLead[];
@@ -187,6 +188,9 @@ export const RelatoriosView: React.FC<RelatoriosViewProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Resposta por modelo, por nicho e matriz nicho × cidade */}
+        <RelatoriosProspeccao leads={leads} />
 
         {/* Linha 2: Nichos + Telegram Automation */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

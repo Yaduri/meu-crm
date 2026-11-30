@@ -1306,6 +1306,15 @@ const STATUS_ENCERRADOS = new Set([
 // Ordem do funil: o webhook só avança o status, nunca volta (ex: resposta não tira de "Negociação")
 const ORDEM_FUNIL = ['minerado', 'abordar', 'abordado', 'conversa', 'pediu_valor', 'previa_producao', 'previa_enviada', 'proposta_enviada', 'negociacao'];
 
+// Classifica o motivo (texto livre) de uma recusa no status de encerramento certo
+function classificarRecusa(motivo: string): string {
+  const t = motivo.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (/engano|errad|nao (e|eh) (a|o) (pessoa|dono|dona|responsavel|proprietari)/.test(t)) return 'recusou_outro';
+  if (/preco|caro|orcamento|sem dinheiro|nao tenho dinheiro|sem grana|verba|valor alto|muito alto|nao cabe no bolso|sem condic/.test(t)) return 'recusou_preco';
+  if (/ja (tem|tenho|possui|possuo|temos)( um| uma)? (site|pagina)|ja tem quem|ja tenho quem|ja temos quem|outra empresa|outro profissional|sobrinh|filh[oa] (faz|que faz)|fechou com outr|fechei com outr|fechamos com outr|ja (contratou|contratei|contratamos)|alguem (ja )?faz/.test(t)) return 'recusou_ja_tem';
+  return 'recusou_sem_interesse';
+}
+
 // Data de hoje no horário de Brasília (YYYY-MM-DD)
 function hojeBrasil(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -1450,6 +1459,9 @@ app.post('/api/prospeccao/webhook-n8n', async (c) => {
       parsedLead.followups_sem_resposta = 0;
       nextFollowup = proximoDoBot || diaDeFollowup(2);
       if (mensagem) parsedLead.msg_a_mandar = mensagem;
+      // Modelo de abordagem usado ('1'..'6' ou 'pronta'), para o relatório de resposta por modelo
+      const tipoTxt = String(tipoEnviado ?? '').trim().toLowerCase();
+      if (tipoTxt) parsedLead.tipo_enviado = tipoTxt;
       anotar(`[Bot ${hoje}]: Abordagem tipo ${tipoEnviado || 'auto'} enviada.`);
     } else if (['sem_whatsapp', 'invalido'].includes(event)) {
       newStatusId = encerrarComo('recusou_outro');
@@ -1559,8 +1571,12 @@ app.post('/api/prospeccao/webhook-n8n', async (c) => {
       const [a, m, d] = quando.split('-');
       anotar(`[Bot ${hoje}]: Pediu pra retomar depois${motivo ? ` (${motivo})` : ''}. Retomar em ${d}/${m}/${a}.`);
     } else if (['recusou', 'sem_interesse'].includes(event)) {
-      newStatusId = encerrarComo(/engano|errad|n[ãa]o (é|e) (a|o) /i.test(motivo) ? 'recusou_outro' : 'recusou_sem_interesse');
+      newStatusId = encerrarComo(classificarRecusa(motivo));
       nextFollowup = naProspeccao && !ganho ? null : nextFollowup;
+      if (motivo) {
+        parsedLead.motivo_perda = motivo.slice(0, 500);
+        parsedLead.motivo_perda_em = hoje;
+      }
       anotar(`[Bot encerrou ${hoje}]: ${motivo || 'Sem interesse'}`);
     } else {
       return c.json({ ok: false, error: `Evento desconhecido: ${rawEvent || '(vazio)'}` }, 400);

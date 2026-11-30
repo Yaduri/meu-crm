@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import type { ClientLead } from '../../types/crm';
 import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { formatDateBR, calcularDataFollowup } from '../../utils/dateFormat';
+import { TemperaturaBadge } from '../ui/TemperaturaBadge';
 import { RevisarEnvioN8nModal, type LeadParaRevisaoN8n } from '../modals/RevisarEnvioN8nModal';
 import { inferirDadosSegmento, inferirDecisor, formatarTelefoneParaN8n, extrairCidadeLead, normalizarNicho } from '../../utils/segmentoHelper';
 import {
@@ -720,6 +721,7 @@ export const ProspeccaoTable: React.FC<ProspeccaoTableProps> = ({
                       </div>
                     )}
                     <div className="flex items-center gap-1.5 mt-0.5 h-4 flex-nowrap overflow-hidden">
+                      <TemperaturaBadge lead={lead} />
                       {lead.status_id === 'minerado' && (
                         <span
                           className="shrink-0 inline-flex items-center gap-1 px-1.5 py-0 leading-[14px] rounded text-[10px] font-bold bg-teal-500/15 text-teal-300 border border-teal-500/30"

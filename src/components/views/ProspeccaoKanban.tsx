@@ -3,6 +3,7 @@ import type { ClientLead } from '../../types/crm';
 import { DEFAULT_STATUSES, isLeadActiveForFollowup } from '../../types/crm';
 import { formatDateBR, formatDateShortBR, calcularDataFollowup } from '../../utils/dateFormat';
 import { normalizarNicho } from '../../utils/segmentoHelper';
+import { TemperaturaBadge } from '../ui/TemperaturaBadge';
 import { 
   Send, 
   Search, 
@@ -282,8 +283,11 @@ export const ProspeccaoKanban: React.FC<ProspeccaoKanbanProps> = ({
                                 )}
 
                                 <div className="flex items-center justify-between mt-2">
-                                  <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium">
-                                    {normalizarNicho(lead.nicho)}
+                                  <span className="flex items-center gap-2 min-w-0">
+                                    <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 font-medium truncate">
+                                      {normalizarNicho(lead.nicho)}
+                                    </span>
+                                    <TemperaturaBadge lead={lead} />
                                   </span>
                                   <span className="text-[11px] font-mono text-emerald-400 font-medium">
                                     R$ {(lead.implantacao ?? 0).toLocaleString('pt-BR')}
