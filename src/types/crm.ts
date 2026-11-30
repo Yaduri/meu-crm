@@ -120,8 +120,40 @@ export interface ClientLead {
   situacao_cnpj?: string;          // ATIVA, BAIXADA, etc.
   diagnostico_presenca?: string;   // Diagnóstico de velocidade/HTTPS/mobile
   aprovado_triagem?: boolean;      // Indica se foi aprovado da quarentena de mineração
+  cadastro?: ClienteCadastro;      // Dados de cadastro de quem fechou projeto (tela Clientes)
   created_at: string;
   updated_at: string;
+}
+
+// Cadastro do cliente que fechou projeto (contrato, nota fiscal, cobrança)
+export interface ClienteCadastro {
+  tipo_pessoa?: 'PF' | 'PJ';
+  // Pessoa física / responsável
+  nome_completo?: string;
+  cpf?: string;
+  rg?: string;
+  data_nascimento?: string;        // YYYY-MM-DD
+  // Empresa
+  razao_social?: string;
+  nome_fantasia?: string;
+  cnpj?: string;
+  inscricao_estadual?: string;
+  inscricao_municipal?: string;
+  // Contato
+  whatsapp?: string;
+  telefone?: string;
+  email?: string;
+  email_financeiro?: string;
+  // Endereço
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  uf?: string;
+  observacoes?: string;
+  atualizado_em?: string;          // ISO
 }
 
 // Financeiro

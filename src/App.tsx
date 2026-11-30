@@ -12,6 +12,7 @@ import { calcularDataFollowup } from './utils/dateFormat';
 const ProspeccaoView = lazy(() => import('./components/views/ProspeccaoView').then(m => ({ default: m.ProspeccaoView })));
 const ProjetosView = lazy(() => import('./components/views/ProjetosView').then(m => ({ default: m.ProjetosView })));
 const FinanceiroView = lazy(() => import('./components/views/FinanceiroView').then(m => ({ default: m.FinanceiroView })));
+const ClientesView = lazy(() => import('./components/views/ClientesView').then(m => ({ default: m.ClientesView })));
 const CarteiraView = lazy(() => import('./components/views/CarteiraView').then(m => ({ default: m.CarteiraView })));
 const RelatoriosView = lazy(() => import('./components/views/RelatoriosView').then(m => ({ default: m.RelatoriosView })));
 const ConfiguracoesView = lazy(() => import('./components/views/ConfiguracoesView').then(m => ({ default: m.ConfiguracoesView })));
@@ -34,7 +35,8 @@ import type {
   MaintenanceRequest,
   Proposal,
   BriefingData,
-  CrmSettings
+  CrmSettings,
+  ClienteCadastro
 } from './types/crm';
 import { DEFAULT_STATUSES, DEFAULT_CRM_SETTINGS, isLeadActiveForFollowup } from './types/crm';
 
@@ -46,6 +48,9 @@ const MAINTENANCE_STORAGE_KEY = 'crm_yago_maintenance';
 const PROPOSALS_STORAGE_KEY = 'crm_yago_proposals';
 const BRIEFINGS_STORAGE_KEY = 'crm_yago_briefings';
 const SETTINGS_STORAGE_KEY = 'crm_yago_settings';
+
+// Retrato das listas guardadas juntas no servidor (crm_kv), para saber se a tela tem mudança não gravada
+const kvJson = (...listas: unknown[]) => JSON.stringify(listas.map(l => (Array.isArray(l) ? l : [])));
 
 export function App() {
   const [currentView, setCurrentView] = useState('hoje');
@@ -262,6 +267,12 @@ export function App() {
   // Horário da última leitura do servidor: o salvamento manda junto para não apagar
   // leads que chegaram depois (ex: contato novo criado pelo bot do WhatsApp)
   const lastServerReadRef = useRef<string>('');
+  // Projetos, parcelas, mensalidades e manutenções ficam numa lista só no servidor.
+  // kvServidorRef = última versão que o servidor conhece; kvLocalRef = versão na tela.
+  // Enquanto a tela tiver mudança ainda não gravada, a sincronização NÃO sobrescreve essas listas
+  // (antes, um projeto recém-criado sumia se a leitura de 10 em 10 s chegasse antes do salvamento).
+  const kvServidorRef = useRef<string>('');
+  const kvLocalRef = useRef<string>('');
 
   const syncWithD1 = useCallback(async () => {
     try {
@@ -336,10 +347,15 @@ export function App() {
             return hasChanged ? merged : prevLeads;
           });
         }
-        if (Array.isArray(data.state.projects)) setProjects(data.state.projects);
-        if (Array.isArray(data.state.installments)) setInstallments(data.state.installments);
-        if (Array.isArray(data.state.invoices)) setInvoices(data.state.invoices);
-        if (Array.isArray(data.state.maintenanceRequests)) setMaintenanceRequests(data.state.maintenanceRequests);
+        const kvServidor = kvJson(data.state.projects, data.state.installments, data.state.invoices, data.state.maintenanceRequests);
+        const mudancaLocalPendente = kvServidorRef.current !== '' && kvLocalRef.current !== kvServidorRef.current;
+        if (!mudancaLocalPendente) {
+          if (Array.isArray(data.state.projects)) setProjects(data.state.projects);
+          if (Array.isArray(data.state.installments)) setInstallments(data.state.installments);
+          if (Array.isArray(data.state.invoices)) setInvoices(data.state.invoices);
+          if (Array.isArray(data.state.maintenanceRequests)) setMaintenanceRequests(data.state.maintenanceRequests);
+          kvServidorRef.current = kvServidor;
+        }
         if (Array.isArray(data.state.proposals)) setProposals(data.state.proposals);
         if (Array.isArray(data.state.briefings)) setBriefings(data.state.briefings);
         if (data.state.settings) setSettings(prev => ({ ...prev, ...data.state.settings }));
@@ -380,9 +396,15 @@ export function App() {
     };
   }, [syncWithD1]);
 
+  // Versão das listas que está na tela (comparada com a do servidor na sincronização)
+  useEffect(() => {
+    kvLocalRef.current = kvJson(projects, installments, invoices, maintenanceRequests);
+  }, [projects, installments, invoices, maintenanceRequests]);
+
   useEffect(() => {
     if (!d1Hydrated) return;
     const timer = setTimeout(() => {
+      const kvEnviado = kvJson(projects, installments, invoices, maintenanceRequests);
       fetch('/api/state', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -397,6 +419,9 @@ export function App() {
           briefings,
           settings
         })
+      }).then(res => {
+        // Gravou: o servidor passa a conhecer esta versão
+        if (res.ok) kvServidorRef.current = kvEnviado;
       }).catch(() => {});
     }, 800);
     return () => clearTimeout(timer);
@@ -625,7 +650,8 @@ export function App() {
       // Fechado (Ganho) só vale passando pela tela de venda (cria projeto, parcelas e muda a fase).
       // Salva o resto do formulário com o status anterior e abre a tela de venda.
       const atual = leads.find(l => l.id === editingLead.id);
-      const abrirVenda = leadData.status_id === 'fechado' && !!atual && atual.fase !== 'projeto' && atual.fase !== 'carteira';
+      const temProjeto = !!atual && projects.some(p => p.client_id === atual.id);
+      const abrirVenda = leadData.status_id === 'fechado' && !!atual && ((atual.fase !== 'projeto' && atual.fase !== 'carteira') || !temProjeto);
       const dados = abrirVenda ? { ...leadData, status_id: atual!.status_id } : leadData;
       let updatedSavedLead: ClientLead | null = null;
       setLeads(prev => prev.map(l => {
@@ -684,6 +710,20 @@ export function App() {
       }).catch(() => {});
     }
     setEditingLead(null);
+  };
+
+  // Cadastro do cliente (tela Clientes): guarda no lead e sincroniza com o servidor
+  const handleSaveCadastro = (leadId: string, cadastro: ClienteCadastro) => {
+    const nowIso = new Date().toISOString();
+    const atual = leads.find(l => l.id === leadId);
+    if (!atual) return;
+    const salvo: ClientLead = { ...atual, cadastro, updated_at: nowIso };
+    setLeads(prev => prev.map(l => (l.id === leadId ? { ...l, cadastro, updated_at: nowIso } : l)));
+    fetch('/api/leads/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ leads: [salvo] })
+    }).catch(() => {});
   };
 
   const handleDeleteLead = (leadId: string) => {
@@ -1175,6 +1215,9 @@ export function App() {
   // Clientes na Carteira são os que têm fase 'carteira' ou projeto 'No ar'
   const carteiraClients = leads.filter(l => l.fase === 'carteira' || projects.some(p => p.client_id === l.id && p.etapa === 'No ar / Entregue'));
 
+  // Clientes: quem fechou projeto (venda registrada)
+  const clientesFechados = leads.filter(l => l.fase === 'projeto' || l.fase === 'carteira' || l.status_id === 'fechado' || projects.some(p => p.client_id === l.id));
+
   const todayForCounts = new Date().toISOString().slice(0, 10);
   // Pagamentos confirmados pelo Asaas que ainda não viraram fechamento (projeto + parcelas)
   const pagamentosPendentes = leads.filter(l => l.pagamento_asaas?.pendente && l.status_id !== 'fechado' && !pagamentosDispensados.has(l.id));
@@ -1192,6 +1235,7 @@ export function App() {
     conversas: 'Conversas',
     projetos: 'Projetos',
     carteira: 'Carteira',
+    clientes: 'Clientes',
     financeiro: 'Financeiro',
     relatorios: 'Relatórios',
     configuracoes: 'Configurações',
@@ -1383,6 +1427,14 @@ export function App() {
             onNovaVenda={handleNovaVendaUpsell}
             onOpenWhatsApp={handleOpenWhatsApp}
             onCobrarPixClient={handleCobrarPixClient}
+          />
+        )}
+
+        {currentView === 'clientes' && (
+          <ClientesView
+            clients={clientesFechados}
+            onSaveCadastro={handleSaveCadastro}
+            onOpenWhatsApp={handleOpenWhatsApp}
           />
         )}
 
