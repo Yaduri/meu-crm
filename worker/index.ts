@@ -68,7 +68,7 @@ const ROTAS_DO_N8N = new Set([
   'POST /api/prospeccao/webhook-n8n',
   'GET /api/relatorio/hoje',
   'GET /api/relatorio/semana',
-  'GET /api/relatorio/ontem',
+  'GET /api/relatorio/ontem', 'GET /api/relatorio/dia',
 ]);
 function chamadaDoN8nAutorizada(request: Request, env: Bindings, url: URL): boolean {
   if (!ROTAS_DO_N8N.has(`${request.method} ${url.pathname}`)) return false;
@@ -2275,6 +2275,50 @@ async function filaDoBot(env: Bindings): Promise<{ abordagem_pendentes: number; 
   } catch { return null; } finally { clearTimeout(timer); }
 }
 
+/** O que aconteceu de "inicio" a "fim" (datas de Brasília), pelas anotações que o bot deixa em cada lead e pelos projetos criados. */
+function contarPeriodo(leads: Array<Record<string, unknown>>, projects: Array<Record<string, unknown>>, inicio: string, fim: string) {
+  const noPeriodo = (dia: string) => dia >= inicio && dia <= fim;
+  const diaBR = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
+  const c = { abordagens: 0, abordagensPergunta: 0, followups: 0, previas: 0, propostas: 0, qualificados: 0, pagamentos: 0, valorPago: 0 };
+  const responderam = new Set<string>();
+  const responderamQuentes = new Set<string>();
+  const encerrados: Record<string, number> = {};
+  const motivos: string[] = [];
+  for (const l of leads) {
+    const id = String(l.id || '');
+    const st = String(l.status_id || '');
+    const msgEm = String(l.ultima_mensagem_em || '');
+    if (msgEm && noPeriodo(diaBR(msgEm))) {
+      responderam.add(id);
+      if (STATUS_QUENTES.has(st) || st === 'fechado') responderamQuentes.add(id);
+    }
+    let encerrouOntem = false;
+    for (const linha of String(l.observacoes || '').split('\n')) {
+      const m = linha.match(/^\[(Bot|Asaas|WhatsApp)([^\]]*?)(\d{4}-\d{2}-\d{2})\]:\s*(.*)$/);
+      if (!m || !noPeriodo(m[3])) continue;
+      const tag = m[1] + m[2]; const txt = m[4];
+      if (/^Abordagem/.test(txt)) { c.abordagens++; if (/tipo\s*[56]\b/.test(txt)) c.abordagensPergunta++; }
+      else if (/^Follow-up #/.test(txt)) c.followups++;
+      else if (/^Prévia enviada/.test(txt)) c.previas++;
+      else if (/^Proposta enviada/.test(txt)) c.propostas++;
+      else if (/LEAD QUALIFICADO|ATENÇÃO DONO/.test(tag)) c.qualificados++;
+      else if (/encerrou/.test(tag) || /Sequência de follow-up encerrada|Provável bloqueio/.test(txt)) encerrouOntem = true;
+      else if (m[1] === 'Asaas' && /^Pagamento confirmado/.test(txt)) {
+        c.pagamentos++;
+        const v = txt.match(/R\$\s*([\d.]+(?:,\d+)?)/);
+        if (v) c.valorPago += Number(v[1].replace(/\./g, '').replace(',', '.'));
+      }
+    }
+    if (noPeriodo(String(l.motivo_perda_em || ''))) {
+      encerrouOntem = true;
+      if (l.motivo_perda) motivos.push(`${String(l.nome || '').slice(0, 28).trim()}: ${String(l.motivo_perda).slice(0, 80)}`);
+    }
+    if (encerrouOntem && ROTULO_ENCERRADO[st]) encerrados[ROTULO_ENCERRADO[st]] = (encerrados[ROTULO_ENCERRADO[st]] || 0) + 1;
+  }
+  const fechados = projects.filter(p => noPeriodo(String(p.created_at || p.inicio || '').slice(0, 10))).map(p => String(p.cliente_nome || ''));
+  return { c, responderam, responderamQuentes, encerrados, motivos, fechados };
+}
+
 async function montarResumoDiario(env: Bindings, hojeRef?: string): Promise<string> {
   const hoje = hojeRef && /^\d{4}-\d{2}-\d{2}$/.test(hojeRef) ? hojeRef : hojeBrasil();
   const msDia = 86400000;
@@ -2282,8 +2326,6 @@ async function montarResumoDiario(env: Bindings, hojeRef?: string): Promise<stri
   // Segunda-feira: o bot não trabalha no domingo, então o resumo cobre sábado e domingo
   const segunda = new Date(hoje + 'T12:00:00Z').getUTCDay() === 1;
   const inicio = segunda ? new Date(Date.parse(hoje + 'T12:00:00Z') - 2 * msDia).toISOString().slice(0, 10) : ontem;
-  const noPeriodo = (dia: string) => dia >= inicio && dia <= ontem;
-  const diaBR = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(iso));
   const diasEntre = (de: string, ate: string) => Math.round((Date.parse(ate + 'T12:00:00Z') - Date.parse(de.slice(0, 10) + 'T12:00:00Z')) / msDia);
 
   const [leadsRows, projectsRow, fila] = await Promise.all([
@@ -2304,38 +2346,7 @@ async function montarResumoDiario(env: Bindings, hojeRef?: string): Promise<stri
   try { projects = projectsRow ? JSON.parse(projectsRow.value) : []; } catch { /* vazio */ }
 
   // --- Ontem (pelas anotações que o bot deixa em cada lead) ---
-  const c = { abordagens: 0, abordagensPergunta: 0, followups: 0, previas: 0, propostas: 0, pagamentos: 0, valorPago: 0 };
-  const responderam = new Set<string>();
-  const responderamQuentes = new Set<string>();
-  const encerrados: Record<string, number> = {};
-  for (const l of leads) {
-    const id = String(l.id || '');
-    const st = String(l.status_id || '');
-    const msgEm = String(l.ultima_mensagem_em || '');
-    if (msgEm && noPeriodo(diaBR(msgEm))) {
-      responderam.add(id);
-      if (STATUS_QUENTES.has(st) || st === 'fechado') responderamQuentes.add(id);
-    }
-    let encerrouOntem = false;
-    for (const linha of String(l.observacoes || '').split('\n')) {
-      const m = linha.match(/^\[(Bot|Asaas|WhatsApp)([^\]]*?)(\d{4}-\d{2}-\d{2})\]:\s*(.*)$/);
-      if (!m || !noPeriodo(m[3])) continue;
-      const tag = m[1] + m[2]; const txt = m[4];
-      if (/^Abordagem/.test(txt)) { c.abordagens++; if (/tipo\s*[56]\b/.test(txt)) c.abordagensPergunta++; }
-      else if (/^Follow-up #/.test(txt)) c.followups++;
-      else if (/^Prévia enviada/.test(txt)) c.previas++;
-      else if (/^Proposta enviada/.test(txt)) c.propostas++;
-      else if (/encerrou/.test(tag) || /Sequência de follow-up encerrada|Provável bloqueio/.test(txt)) encerrouOntem = true;
-      else if (m[1] === 'Asaas' && /^Pagamento confirmado/.test(txt)) {
-        c.pagamentos++;
-        const v = txt.match(/R\$\s*([\d.]+(?:,\d+)?)/);
-        if (v) c.valorPago += Number(v[1].replace(/\./g, '').replace(',', '.'));
-      }
-    }
-    if (noPeriodo(String(l.motivo_perda_em || ''))) encerrouOntem = true;
-    if (encerrouOntem && ROTULO_ENCERRADO[st]) encerrados[ROTULO_ENCERRADO[st]] = (encerrados[ROTULO_ENCERRADO[st]] || 0) + 1;
-  }
-  const fechados = projects.filter(p => noPeriodo(String(p.created_at || p.inicio || '').slice(0, 10))).map(p => String(p.cliente_nome || ''));
+  const { c, responderam, responderamQuentes, encerrados, fechados } = contarPeriodo(leads, projects, inicio, ontem);
   const totalEnc = Object.values(encerrados).reduce((a, b) => a + b, 0);
   const pct = (a: number, b: number) => (b ? ` (${Math.round((a / b) * 100)}%)` : '');
   const brl = (v: number) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0 });
@@ -2388,6 +2399,43 @@ async function montarResumoDiario(env: Bindings, hojeRef?: string): Promise<stri
   linhas.push('', 'Painel: https://crm.yagoduarte.com.br');
   return linhas.join('\n');
 }
+
+app.get('/api/relatorio/dia', async (c) => {
+  const hoje = hojeBrasil();
+  const data = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : hoje);
+  const de = data(c.req.query('de')), ate = data(c.req.query('ate'));
+  const [rows, projectsRow] = await Promise.all([
+    c.env.DB.prepare('SELECT status_id, fase, proximo_followup, data_json FROM leads').all<{ status_id: string | null; fase: string | null; proximo_followup: string | null; data_json: string }>(),
+    c.env.DB.prepare("SELECT value FROM crm_kv WHERE key = 'projects'").first<{ value: string }>(),
+  ]);
+  const leads: Array<Record<string, unknown>> = [];
+  for (const r of rows.results) {
+    try { leads.push({ ...JSON.parse(r.data_json), status_id: r.status_id || 'abordar', fase: r.fase || 'prospeccao', proximo_followup: r.proximo_followup || undefined }); } catch { /* pula */ }
+  }
+  let projects: Array<Record<string, unknown>> = [];
+  try { projects = projectsRow ? JSON.parse(projectsRow.value) : []; } catch { /* vazio */ }
+  const p = contarPeriodo(leads, projects, de, ate);
+  const ativos = leads.filter(l => l.fase === 'prospeccao' && ROTULOS_STATUS[String(l.status_id)]);
+  const fila = ativos.filter(l => l.proximo_followup && String(l.proximo_followup).slice(0, 10) <= hoje)
+    .sort((a, b) => ORDEM_PRIORIDADE.indexOf(String(a.status_id)) - ORDEM_PRIORIDADE.indexOf(String(b.status_id)) || String(a.proximo_followup).localeCompare(String(b.proximo_followup)));
+  const funil: Record<string, number> = {};
+  for (const st of ORDEM_PRIORIDADE) {
+    const n = ativos.filter(l => l.status_id === st).length;
+    if (n) funil[ROTULOS_STATUS[st]] = n;
+  }
+  return c.json({
+    ok: true, de, ate, ...p.c,
+    quentes: leads.filter(l => p.responderamQuentes.has(String(l.id || ''))).map(l => `${String(l.nome || '').slice(0, 28).trim()} (${ROTULOS_STATUS[String(l.status_id)] || 'Fechado'})`),
+    encerrados: p.encerrados, motivos: p.motivos, fechados: p.fechados,
+    leads_novos: leads.filter(l => { const d = String(l.created_at || '').slice(0, 10); return d >= de && d <= ate; }).length,
+    agora: {
+      fila_total: fila.length, fila_atrasados: fila.filter(l => String(l.proximo_followup).slice(0, 10) < hoje).length,
+      fila: fila.slice(0, 8).map(l => ({ nome: String(l.nome || '').slice(0, 32).trim(), status: ROTULOS_STATUS[String(l.status_id)], whatsapp: String(l.whatsapp || '') })),
+      funil, projetos: projects.filter(x => x.etapa !== 'No ar / Entregue').length,
+      mrr: leads.filter(l => l.fase === 'carteira').reduce((a, l) => a + (Number(l.mensalidade) || 0), 0),
+    },
+  });
+});
 
 app.get('/api/relatorio/ontem', async (c) => {
   const texto = await montarResumoDiario(c.env, c.req.query('hoje') || undefined);
